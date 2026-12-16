@@ -562,8 +562,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   src:url(https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/lark-miaoda-fonts/fonts/noto-sans-mongolian/382d225001b4.woff2) format('woff2');
   unicode-range:U+1800-18AF,U+200C-200D,U+202F,U+11660-1167F;
 }
-body.bichig .bi{font-family:'Bichig','Mongolian Baiti','Noto Serif SC',serif!important;font-weight:400}
-body.bichig .bi{font-size:1em;letter-spacing:.3px;line-height:1.08}
+body.bichig .bi{font-family:'Bichig','Mongolian Baiti','Noto Serif SC',serif!important;font-weight:400;letter-spacing:0}
+/* 只给 HTML 文本加行高，SVG 标签的字号必须继续走 --zf 反比缩放 */
+body.bichig .bi:not(text){line-height:1.25}
 body.bichig .hint,body.bichig .controls .hint{white-space:nowrap;overflow:hidden;text-overflow:clip}
 body.bichig .brand h1.bi{font-size:28px!important}
 body.bichig #aisde,body.bichig #aside{line-height:1.7}
@@ -573,6 +574,48 @@ body.bichig .ghd b.bi{font-size:15px;line-height:1.4}
 body.bichig #narrT.bi{font-size:19px;line-height:1.4}
 body.bichig .cap.bi{line-height:1.5}
 body.bichig .gn.bi{font-size:11.5px;line-height:1.45}
+
+/* ===== 防压字：页面不竖溢、手机工具条横向滚动 ===== */
+html,body{overflow:hidden}
+@media (max-width:640px){
+  .controls{overflow-x:auto;overflow-y:hidden;gap:8px;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none}
+  .controls::-webkit-scrollbar{display:none;width:0;height:0}
+  .controls .hint{display:none}
+  footer{overflow:hidden}
+}
+
+/* ===== 压字修复：手机底栏、旁白、存续图行名 ===== */
+.narr .np{overflow:visible;max-height:none}
+.gn{flex:0 0 104px}
+@media (max-width:640px){
+  footer{padding:8px 10px 8px;gap:3px}
+  .tl{height:46px}
+  .controls{min-height:30px;overflow-x:auto;overflow-y:visible;flex-wrap:nowrap;gap:8px;align-items:center}
+  .controls>*{flex:0 0 auto}
+  .controls .hint{display:none}
+  footer{overflow:visible}
+}
+
+/* ===== 收口：长名折行，消除 6px 横向溢出 ===== */
+.gwrap .gn,.gwrap b,.gwrap span{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.gwrap{overflow-x:hidden}
+
+/* ===== 压字修复：手机页头、年份框 ===== */
+header{max-width:100vw}
+@media (max-width:640px){
+  header{padding:0 8px;gap:4px}
+  .brand{gap:5px;min-width:0;flex:1 1 auto;overflow:hidden}
+  .brand .mark{width:20px;height:20px;margin-top:0}
+  .brand h1{font-size:13px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+  .brand span{display:none}
+  #langs{gap:1px;flex:0 0 auto}
+  #langs button{padding:1px 3px;font-size:9px;letter-spacing:0;min-width:0}
+  .yearbox{gap:3px;flex:0 0 auto}
+  .yearbox i{font-size:9px;letter-spacing:.04em}
+  .yearbox b{font-size:12px}
+}
+
+@media (max-width:640px){ .yearbox i{display:none} header{padding:0 6px} }
 </style>
 </head>
 <body>
@@ -740,13 +783,13 @@ body.bichig .gn.bi{font-size:11.5px;line-height:1.45}
 
 <div class="gpanel" id="cpanel">
   <div class="ghd"><b>三 栏 对 照 · 中 原 / 草 原 / 西 方</b><span id="cx">×</span></div>
-  <div class="chdr"><span>纪年</span><span>中原</span><span>草原</span><span>西域 · 西方</span></div>
+  <div class="chdr" id="chdr"><span>纪年</span><span>中原</span><span>草原</span><span>西域 · 西方</span></div>
   <div class="cwrap" id="cwrap"></div>
 </div>
 
 <div class="gpanel" id="epanel">
   <div class="ghd"><b>异 文 对 照 · 同一件事的几种写法</b><span id="ex">×</span></div>
-  <div class="ehead"><span>纪年</span><span>中原 · 汉文</span><span>草原自述 · 突厥碑铭 / 阿拉伯波斯</span><span>西方 · 拜占庭 / 拉丁 / 罗斯</span></div>
+  <div class="ehead" id="ehead"><span>纪年</span><span>中原 · 汉文</span><span>草原自述 · 突厥碑铭 / 阿拉伯波斯</span><span>西方 · 拜占庭 / 拉丁 / 罗斯</span></div>
   <div class="ewrap" id="ewrap"></div>
 </div>
 
@@ -1512,6 +1555,19 @@ const PASS_L = {
   uz:{'玉门关':'Yuyment','阳关':'Yang guan','嘉峪关':'Jiayuguan','雁门关':'Yanmen','居庸关':'Juyong','铁门关':'Temir yoʻl','达坂城':'Dabancheng','杰尔宾特':'Derbent','达里尔':'Darial','开伯尔':'Xaybar'},
   kk:{'玉门关':'Юймэнь','阳关':'Янгуань','嘉峪关':'Цзяюйгуань','雁门关':'Яньмэнь','居庸关':'Цзюйюн','铁门关':'Темір қақпа','达坂城':'Дабан','杰尔宾特':'Дербент','达里尔':'Дариал','开伯尔':'Хайбар'}
 };
+
+const EN_PASSD = {
+ '玉门关':'One of the two passes of Han Wudi’s Hexi settlement, at the mouth of the Shule valley — the gate of the northern Silk Road. Khotan jade came through here, hence the name.',
+ '阳关':'South of Yumen by the Wowa pool, on the southern route to Loulan, Shanshan and Khotan; the Tang line “west of Yang Pass no old friends” is about this gate.',
+ '嘉峪关':'The narrowest stretch of the Hexi Corridor, backed by the Qilian range and the Hei Shan; built by Feng Sheng in 1372, it anchored the western end of the Ming wall.',
+ '雁门关':'On the Gouzhu ridge of the Heng Shan, holding Jinyang to the south and the Yun–Shuo plain to the north; Li Mu, Wei Qing and Yang Ye all fought for this pass.',
+ '居庸关':'The Jundu route of the Taihang passes, a gorge between two ranges — the north-western gate between the Yan lands and the steppe.',
+ '铁门关':'The gorge between Karashahr and Korla, where the middle Silk Road leaves the southern piedmont of the Tianshan; garrisoned under Han and Tang alike.',
+ '达坂城':'The Tianshan corridor at the Poplar river valley, swept by wind — the only line between Dzungaria and the Tarim basin.',
+ '杰尔宾特':'The narrow shore road on the western Caspian, the “Gate of the Caucasus”; the Sasanians walled it, and steppe cavalry had to file through it.',
+ '达里尔':'The Darial gorge, the only true defile from the northern Caucasus into Transcaucasia.',
+ '开伯尔':'The Khyber pass, the throat between Central Asia and the Indus; Kushans, Ghaznavids and Timur all came south through it.'
+};
 const MN_PASSD = {
   '玉门关':'Хань улсын үеийн «дөрвөн жүн, хоёр хаалга»-ны нэг. Шулэ голын хөндий, Баруун Тал нутгийн хойд замын үүд — Хотаны гяндж эндээс Хятад руу орж, иймээс «Гянджин хаалга» хэмээн нэрлэгдсэн.',
   '阳关':'Гянджин хаалганаас өмнө, Оваа нуурын эрэгт; Лоулань, Шаньшань, Хотан руу өмнөд зам. «Баруун тийш Янгүань гарвал хуучин танил үгүй» гэдэг шүлэг энэ хаалгыг хэлнэ.',
@@ -1938,18 +1994,21 @@ addEventListener('load', function(){
     const L = window.__LANG || 'zh';
     const w = document.getElementById('nwrap');
     while(w.firstChild) w.removeChild(w.firstChild);
-    const yTail = L==='mn' ? ' оноос тэмдэглэгдэнэ' : ' 年起见于记载';
+    const yTail = L==='zh' ? ' 年起见于记载' : (L==='mn' ? ' оноос тэмдэглэгдэнэ'
+      : (L==='ru' ? ' — первое упоминание' : L==='uz' ? ' — ilk zikr'
+      : L==='kk' ? ' — алғашқы дерек' : ' — first recorded'));
     order.forEach(g=>{
       const items = PASSES.filter(p=>PASSG[p.n]===g);
       if(!items.length) return;
       const h = document.createElement('div');
-      h.className = 'ngrp'; h.textContent = L==='mn' ? (MN_PASSG[g]||g) : g;
+      const gnm = L==='zh' ? g : (L==='mn' ? (MN_PASSG[g]||g) : (EN_PASSG[g]||g));
+      h.className = 'ngrp'; h.textContent = gnm;
       w.appendChild(h);
       items.forEach(pa=>{
         const r = document.createElement('div');
         r.className = 'nrow';
-        const nm = L==='mn' ? (MN_PASS[pa.n]||pa.n) : pa.n;
-        const ds = L==='mn' ? (MN_PASSD[pa.n]||pa.d) : pa.d;
+        const nm = L==='zh' ? pa.n : (L==='mn' ? (MN_PASS[pa.n]||pa.n) : (EN_PASS[pa.n]||pa.n));
+        const ds = L==='zh' ? pa.d : (L==='mn' ? (MN_PASSD[pa.n]||pa.d) : (EN_PASSD[pa.n]||pa.d));
         r.innerHTML = `<div class="nh">${nm}<em>${yy(pa.y)}${yTail}</em></div><div class="nd">${ds}</div>`;
         r.onclick = ()=>{ cardPass(pa); flyTo(pa.at[0], pa.at[1], 2.3); };
         w.appendChild(r);
@@ -2333,6 +2392,40 @@ const eraText = document.getElementById('eraText');
 const eraName = document.getElementById('eraName');
 
 const narrT = document.getElementById('narrT'), narrP = document.getElementById('narrP');
+
+/* ===== 全局标签去重叠：真实包围盒两两互斥，被压者隐藏 ===== */
+function declutterLabels(){
+  const RESET = document.querySelectorAll('[data-dh="1"]');
+  RESET.forEach(el=>{ el.style.display = ''; el.removeAttribute('data-dh'); });
+  const G = [
+    ['.plabel', 0], ['.figlabel', 1], ['.evt text', 2],
+    ['.glab', 3], ['.slabel', 4], ['.rlabel', 5]
+  ];
+  const items = [];
+  G.forEach(([sel, pri])=>{
+    document.querySelectorAll(sel).forEach(el=>{
+      if(el.style.display === 'none') return;
+      const t = (el.textContent || '').trim(); if(!t) return;
+      let b; try { b = el.getBBox(); } catch(e){ return; }
+      if(!b || b.width < 1 || b.height < 1) return;
+      items.push({ el, pri, x: b.x, y: b.y, w: b.width, h: b.height, area: b.width * b.height });
+    });
+  });
+  items.sort((a,b)=> a.pri - b.pri || b.area - a.area);
+  const kept = [];
+  const PAD = 1.5;
+  items.forEach(it=>{
+    const hit = kept.some(k=>{
+      const ox = Math.min(it.x+it.w, k.x+k.w) - Math.max(it.x, k.x) + PAD;
+      const oy = Math.min(it.y+it.h, k.y+k.h) - Math.max(it.y, k.y) + PAD;
+      if(ox <= 0 || oy <= 0) return false;
+      const inter = ox * oy;
+      return inter > 0.16 * Math.min(it.area, k.area) || (ox > 0.6*Math.min(it.w,k.w) && oy > 0.6*Math.min(it.h,k.h));
+    });
+    if(hit){ it.el.style.display = 'none'; it.el.setAttribute('data-dh','1'); }
+    else kept.push(it);
+  });
+}
 function render(){
   const _cp = document.getElementById('cpanel');
   if(_cp && _cp.classList.contains('on')) syncCompare();
@@ -2463,6 +2556,7 @@ function render(){
   drawCargo();
   drawOrg();
   drawRange();
+  declutterLabels();
 }
 
 /* ========== 草原四季 · 随文明兴衰换色 ========== */
@@ -3290,7 +3384,7 @@ CITIES.forEach(c=>QI.push({k:'城池', n:c.n, alt:(CITY_NOW[c.n]||''), tag:'点�
   const seg = c.segs.find(s=>year>=s[0] && year<s[1]) || c.segs[c.segs.length-1];
   cardCity(c, seg); flyTo(c.at[0], c.at[1], 2.2);
 }}));
-PASSES.forEach(pa=>QI.push({k:'关隘', n:pa.n, alt:'', tag:'名关雄隘', act:()=>{
+PASSES.forEach(pa=>QI.push({k:'关隘', n:pa.n, alt:'', get tag(){ return passTag(); }, act:()=>{
   cardPass(pa); flyTo(pa.at[0], pa.at[1], 2.2);
 }}));
 let qHits = [], qSel = -1;
@@ -3305,7 +3399,7 @@ function renderQ(){
       qHits = [{ k:'年', n:(v<0?'前'+(-v):v)+' 年', tag:'跳到该年',
                  act:()=>{ stop(); setYear(v); } }];
       qSel = 0;
-      qlEl.innerHTML = '<div class="qi sel"><em>年</em><b>' + (v<0?'前'+(-v):v) + ' 年</b><i>跳到该年</i></div>';
+      qlEl.innerHTML = '<div class="qi sel" data-i="0"><em>年</em><b>' + (v<0?'前'+(-v):v) + ' 年</b><i>跳到该年</i></div>';
       qlEl.classList.add('on');
       return;
     }
@@ -3713,16 +3807,26 @@ document.getElementById('px').onclick = ()=>{
 /* ========== 族谱面板 ========== */
 const fWrap = document.getElementById('fwrap'), fPanel = document.getElementById('fpanel');
 function fRender(){
+  const lg = window.__LANG || 'zh';
+  const nm = t => (lg === 'zh') ? t : ((typeof polNom === 'function' && polNom(t)) || t);
+  const UNIT = { zh:' 部', en:' tribes', ru:' плем.', uz:' qabila', kk:' тайпа', mn:' ᠠᠶᠢᠮᠠᠭ' }[lg] || ' 部';
+  const NOTE = {
+    zh:'分系依主流语言学与史学意见；匈奴、匈人、柔然诸族的语属至今仍有争议，此处取其常见归属。点族名即跳到该政权存续中点。',
+    en:'Branches follow mainstream linguistics and historiography; the linguistic affiliation of the Xiongnu, Huns and Rouran is still disputed. Click a name to jump to the midpoint of that polity.',
+    ru:'Деление дано по основной лингвистической и историографической традиции; языковая принадлежность хунну, гуннов и жуаньжуаней спорна. Нажмите на название, чтобы перейти к середине периода.',
+    uz:'Boʻlinish asosiy tilshunoslik va tarixshunoslik anʼanalariga koʻra; xunlar, hunlar va jujanlar tili hali bahsli. Nomni bosing — davr oʻrtasiga oʻtasiz.',
+    kk:'Бөлініс негізгі лингвистикалық және тарихи дәстүр бойынша; ғұн, хунну және жужан тілдері әлі даулы. Атауды басыңыз — кезең ортасына өтесіз.',
+    mn:'ᠰᠠᠯᠭᠠᠷᠢᠯ ᠨᠢ ᠲᠣᠮᠣ ᠬᠡᠯᠡ ᠰᠢᠨᠵᠢᠯᠡᠯ ᠪᠣᠯᠤᠨ ᠲᠡᠦᠺᠡ ᠶᠢᠨ ᠵᠢᠷᠤᠮ ᠢᠶᠠᠷ᠃ ᠬᠥᠨᠨᠤ ᠬᠤᠨ ᠵᠤᠵᠠᠨ ᠤ ᠬᠡᠯᠡ ᠨᠢ ᠮᠠᠷᠭᠠᠰᠢ ᠤᠯᠠᠮ ᠮᠠᠷᠬᠠᠯᠳᠠᠭ᠎ᠠ᠃'
+  }[lg] || '';
   fWrap.innerHTML = FAMILY.map(g=>{
     const c = (GROUPS[g.k]||{}).color || '#7d7666';
-    const n = FAMILY.filter(x=>x.k===g.k).length;
     const cnt = g.b.reduce((a,b)=>a+b.p.length,0);
     return `<div class="fb">
-      <div class="fh"><span class="dot" style="background:${c}"></span>${g.n}<em>${cnt} 部</em></div>
-      <div class="fsub">${g.b.map(br=>`<div class="sb">${br.n}</div>` +
-        br.p.map(p=>`<span class="fp" data-n="${p}">${p}</span>`).join('')).join('')}</div>
+      <div class="fh"><span class="dot" style="background:${c}"></span>${nm(g.n)}<em>${cnt}${UNIT}</em></div>
+      <div class="fsub">${g.b.map(br=>`<div class="sb">${nm(br.n)}</div>` +
+        br.p.map(p=>`<span class="fp" data-n="${p}">${nm(p)}</span>`).join('')).join('')}</div>
     </div>`;
-  }).join('') + `<div class="fnote">分系依主流语言学与史学意见；匈奴、匈人、柔然诸族的语属至今仍有争议，此处取其常见归属。点族名即跳到该政权存续中点。</div>`;
+  }).join('') + (NOTE ? `<div class="fnote">${NOTE}</div>` : '');
 }
 fRender();
 fWrap.addEventListener('click', e=>{
@@ -4329,9 +4433,35 @@ function bindPfh(){
   });
 }
 
+
+/* ===== 卷首语/凡例按钮：重建 innerHTML 后重新绑定 ===== */
+function bindAsideBtns(){
+  const pfT = document.getElementById('pfToggle');
+  if(pfT && !pfT.dataset.bd){
+    pfT.dataset.bd = '1';
+    pfT.onclick = function(){
+      const pf = this.parentNode;
+      pf.classList.toggle('open');
+      const dd = T[LANG] || {};
+      this.textContent = pf.classList.contains('open') ? (dd.pftc || '收起卷首语 ▴') : (dd.pfto || '展开卷首语 ▾');
+    };
+  }
+  const aB = document.getElementById('aBtn');
+  if(aB && !aB.dataset.bd){
+    aB.dataset.bd = '1';
+    aB.onclick = ()=>{
+      const ap = document.getElementById('apanel');
+      const on = ap.classList.toggle('on');
+      if(on){
+        ['gpanel','fpanel','cpanel','epanel','ppanel','npanel'].forEach(i=>document.getElementById(i).classList.remove('on'));
+        ['gBtn','fBtn','cBtn','eBtn','pBtn','passBtn'].forEach(i=>document.getElementById(i).classList.remove('on'));
+      }
+    };
+  }
+}
 function renderPref(){
   const d = T[LANG];
-  if(!d || !d.pf){ prefEl.innerHTML = ZH_PREF; bindPfh(); return; }
+  if(!d || !d.pf){ prefEl.innerHTML = ZH_PREF; bindPfh(); bindAsideBtns(); return; }
   const open = prefEl.parentNode.classList.contains('open');
   const ex = (window.__PFX && window.__PFX[LANG]) || null;
   let h = d.pf.slice(0,3).map(s=>'<p>'+s+'</p>').join('');
@@ -4346,7 +4476,7 @@ function renderPref(){
   h += '</div>';
   prefEl.innerHTML = h;
   if(open) prefEl.parentNode.classList.add('open');
-  bindPfh();
+  bindPfh(); bindAsideBtns();
 }
 
 /* ===== 首次加载时把中文原文收进 T.zh，切回中文可完整还原 ===== */
@@ -4363,6 +4493,24 @@ function captureZh(){
   t.title = document.title;
   if(!T.zh || !T.zh.h1) T.zh = Object.assign({}, T.zh, t);
 }
+
+/* ===== 表头 / 关隘标签 六语 ===== */
+const HDR = {
+  zh:{c:['纪年','中原','草原','西域 · 西方'], e:['纪年','中原 · 汉文','草原自述 · 突厥碑铭 / 阿拉伯波斯','西方 · 拜占庭 / 拉丁 / 罗斯'], pass:'名关雄隘'},
+  en:{c:['Year','China','Steppe','West Asia · Europe'], e:['Year','China · Chinese texts','Steppe voice · Turkic stelae / Arabo-Persian','West · Byzantine / Latin / Rus'], pass:'key pass'},
+  ru:{c:['Год','Китай','Степь','Запад · Европа'], e:['Год','Китай · китайские тексты','Голос степи · тюркские стелы / арабо-персидские','Запад · Византия / латынь / Русь'], pass:'горный проход'},
+  uz:{c:['Yil','Xitoy','Dasht','Gʻarb · Yevropa'], e:['Yil','Xitoy · xitoycha matnlar','Dasht ovozi · turkiy toshyozuvlar / arab-fors','Gʻarb · Vizantiya / lotin / Rus'], pass:'dovon'},
+  kk:{c:['Жыл','Қытай','Дала','Батыс · Еуропа'], e:['Жыл','Қытай · қытай мәтіндері','Дала үні · түркі тасжазулары / араб-парсы','Батыс · Византия / латын / Рус'], pass:'асу'},
+  mn:{c:['ᠣᠨ','ᠬᠢᠲᠠᠳ','ᠲᠠᠯ᠎ᠠ','ᠪᠠᠷᠠᠭᠤᠨ · ᠡᠸᠷᠣᠫᠠ'], e:['ᠣᠨ','ᠬᠢᠲᠠᠳ · ᠬᠢᠲᠠᠳ ᠪᠢᠴᠢᠭ','ᠲᠠᠯ᠎ᠠ ᠶᠢᠨ ᠳᠠᠭᠤᠤ · ᠲᠦᠷᠦᠭ ᠴᠢᠯᠠᠭᠤᠨ ᠪᠢᠴᠢᠭ','ᠪᠠᠷᠠᠭᠤᠨ · ᠪᠢᠵᠠᠨᠲᠢᠨ / ᠯᠠᠲᠢᠨ / ᠷᠤᠰ'], pass:'ᠠᠭᠤᠯ᠎ᠠ ᠶᠢᠨ ᠠᠮᠠᠰᠠᠷ'}
+};
+function localizeStatic(){
+  const h = HDR[window.__LANG||'zh'] || HDR.zh;
+  const setRow = (id, arr) => { const el = document.getElementById(id); if(!el) return;
+    el.querySelectorAll('span').forEach((sp,i)=>{ if(arr[i]) sp.textContent = arr[i]; }); };
+  setRow('chdr', h.c); setRow('ehead', h.e);
+}
+function passTag(){ const h = HDR[window.__LANG||'zh'] || HDR.zh; return h.pass; }
+localizeStatic();
 function applyLang(){
   const d = T[LANG];
   document.documentElement.lang = LANG==='zh' ? 'zh-CN' : LANG;
@@ -4633,6 +4781,10 @@ document.getElementById('langs').addEventListener('click', function(e){
   applyLang();
   localizeChrome();
   applyScript();
+  try { if(typeof render === 'function') requestAnimationFrame(render); } catch(e){}
+  try { if(window.paintPassList) window.paintPassList(); } catch(e){}
+  try { if(typeof fRender === 'function') fRender(); } catch(e){}
+  try { localizeStatic(); } catch(e){}
 });
 captureZh();
 localizeChrome();
