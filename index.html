@@ -310,9 +310,11 @@ html:not([lang="zh-CN"]) .legend .cap{font-size:9px;letter-spacing:1px}
 .frame::before{left:-1px;top:-1px;border-right:0;border-bottom:0}
 .frame::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
 .corner{position:absolute;right:26px;top:24px;text-align:right;pointer-events:none}
-.corner .cn{font-family:var(--serif);font-size:11px;letter-spacing:4px;color:#5d5747}
+.corner .cn{font-family:var(--serif);font-size:11px;letter-spacing:4px;color:#5d5747;line-height:1.7}
+#cornerSub{line-height:1.6}
+.corner .season{margin-top:6px}
 .corner .en{font-size:9px;letter-spacing:2px;color:#8b8471;margin-top:3px}
-.corner .en2{font-size:8.6px;letter-spacing:1.2px;color:#a09a86;margin-top:8px}
+.corner .en2{font-size:8.6px;letter-spacing:1.2px;color:#a09a86;margin-top:9px;line-height:1.6;max-width:210px;margin-left:auto}
 /* 提示卡 */
 .tip{position:absolute;pointer-events:none;background:rgba(35,33,28,.92);color:#f0e8d6;padding:6px 10px;
   font-size:11.5px;letter-spacing:.6px;border-radius:2px;opacity:0;transform:translate(-50%,-140%);transition:opacity .15s;white-space:nowrap;z-index:9}
@@ -554,7 +556,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
     <button class="mbtn" id="mbtn" aria-label="目录"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#2a2822" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <h1>长生天</h1><span>Tengri · a steppe atlas</span>
   </div>
-  <div class="langs" id="langs"><button data-l="zh" class="on">中</button><button data-l="ru">Рус</button><button data-l="uz">Oʻzb</button><button data-l="kk">Қаз</button></div>
+  <div class="langs" id="langs"><button data-l="zh" class="on">中</button><button data-l="ru">Рус</button><button data-l="uz">Oʻzb</button><button data-l="kk">Қаз</button><button data-l="en">EN</button></div>
   <div class="yearbox" id="ybox" title="点此直接输入年份"><i id="eraName">塞人时代</i><b id="yearText">前 700</b><input id="yIn" class="yin" style="display:none" maxlength="6" placeholder="前209 / 1206"></div>
 </header>
 
@@ -600,7 +602,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
   <div class="dpanel" id="dpanel"><div class="cap" id="dcap">较 上 一 帧</div><div class="dbody" id="dbody"></div></div>
   <div class="legend" id="legend"><div class="cap">族属 · 点击筛选</div></div>
   <div class="plink" id="plink">名 关 雄 隘 · 十 处 锁 钥 ▸</div>
-  <div class="cnote">底图：真实地形晕渲（公开 DEM 数据）· 点按色块／城池／关隘看注记</div>
+  <div class="cnote" id="cnoteBase" data-en="Basemap: shaded relief from public DEM data · tap a patch, a city or a pass for its note">底图：真实地形晕渲（公开 DEM 数据）· 点按色块／城池／关隘看注记</div>
   <div class="figs" id="figs"><div class="cap2">人物轨迹 · 按语族着色 · 点击定位</div></div>
   <div class="chronicle" id="chronicle"><h3>纪 年</h3></div>
 </aside>
@@ -1757,7 +1759,7 @@ stLab.setAttribute('letter-spacing','6'); stLab.setAttribute('font-size','11');
 stLab.setAttribute('fill','#7a8558'); stLab.setAttribute('opacity','.75');
 const _sp = P(58, 52.4);
 stLab.setAttribute('x', _sp[0].toFixed(1)); stLab.setAttribute('y', _sp[1].toFixed(1));
-stLab.textContent = '欧 亚 草 原 带';
+stLab.textContent = '欧 亚 草 原 带'; stLab.dataset.zh = '欧 亚 草 原 带';
 gTer.appendChild(stLab);
 
 /* ========== 丝路 · 长城（参照线） ========== */
@@ -1784,7 +1786,7 @@ mk('path',{d:smoothLine(WALL),fill:'none',stroke:'#8a7f6a','stroke-width':2.0,
     const e = document.createElementNS(NS,'text');
     e.setAttribute('class','rlabel');
     e.setAttribute('x', q[0].toFixed(1)); e.setAttribute('y', q[1].toFixed(1));
-    e.textContent = txt;
+    e.textContent = txt; e.dataset.zh = txt;
     gRoute.appendChild(e);
   });
 })();
@@ -2327,6 +2329,7 @@ gPass.style.display = 'none';
 function passName(n){
   const l = window.__LANG || 'zh';
   if(l === 'zh') return n;
+  if(l === 'en') return enOf(EN_PASS, n);
   const v = PASS_L[l] && PASS_L[l][n];
   return v || n;
 }
@@ -2642,6 +2645,7 @@ FIGURES.forEach(f=>{
   tx.setAttribute('class','figlabel');
   tx.setAttribute('x',(last[0]+6).toFixed(1)); tx.setAttribute('y',(last[1]-11).toFixed(1));
   tx.textContent = f.name;
+  f._tx = tx;
   g.appendChild(tx);
   g.style.display = 'none';
   f._el = g;
@@ -2829,7 +2833,8 @@ kk:[
 ['Цинь мен Ресей арасындағы дала','1691 жылдан кейін шекара Халха мен Жоңғария арқылы өтті: Ресей бекініс, Цинь ту мен жасақ орнатты.'],
 ['Империялар арасындағы хандықтар','Қоқан, Бұхара, Хиуа және қазақ жүздері протекторатта; 1864–1876 жылдары өлке Ресейге өтті.'],
 ['Үш хандықтың соңы','1864 — шекаралау, 1867 — Түркістан генерал-губернаторлығы, 1876 — Қоқан алынды, 1884 — Шыңжаң провинция болды.']
-]
+],
+en:[["The Saka century", "Horsemen from the Black Sea to the Altai. Scythian royal tombs were furnished with gold deer and sacrificed horses; Persian inscriptions called their eastern kin Saka, and the Chinese wrote \"Sai\". The chariot gave way to the mounted bow, and the composite bow and short sword became steppe standard kit."], ["Rise of the Xiongnu", "In 209 BC Modu killed his father and took the title of chanyu. He broke the Donghu in the east, drove the Yuezhi west, took the Ordos from Han, and in 200 BC held the Han emperor seven days at Baideng. The court sat north of the desert, left and right worthy kings ruled east and west: for the first time the steppe answered to one command."], ["South and north", "In 51 BC Huhanye came to the frontier and submitted; the southern Xiongnu entered Han service. The northern Xiongnu, beaten at Jilu and Jinwei, went west — one branch as far as Ili and Kangju. The single command dissolved, and the pastures stood empty."], ["Xianbei take over", "After the northern Xiongnu left, the Xianbei came west out of the Khingan. Tanshihuai set his court on Mount Danhan, pushed back the Buyeo in the east and struck the Wusun in the west. The Tuoba went south to found Dai and later Northern Wei; those who stayed in the north became subjects of the Rouran."], ["Rouran and the smiths", "Shelun took the title khagan and the Rouran held the northern steppe for a century — the six garrisons of Northern Wei were built to watch them. The Turkic tribes of the Altai forged iron for them and were called \"smith slaves\". In 552 Bumin rose and destroyed them at a blow."], ["The first khaganate", "Bumin planted his standard at Ötüken; his brother Istämi rode west to the Oxus and destroyed the Hephthalites together with Sasanian Persia. In 583 the khaganate split east and west. The Sui played the strong against the weak; in 630 Tang took the eastern khan captive and the north passed to China."], ["Tang's frontier offices", "Anbei protectorate was set up north of the desert; Uyghur, Xueyantuo and Bayirku chiefs received the title of commander, and the post road ran to Baikal. For the first time the steppe was entered in the registers of a farming empire — fifty years later the registers lapsed."], ["The second khaganate", "Qutlugh gathered men at Black Sand City; Qapaghan led four hundred thousand bows west against the Türgesh and east against the Khitan, and raided into Hebei. Bilge, Kul Tigin and Tonyukuk ruled together, and the stelae say: \"Above, the sky; below, the earth.\""], ["Eighty years of the Uyghurs", "The Uyghurs helped Tang put down An Lushan and retook Luoyang; the silk-horse trade brought hundreds of thousands of bolts a year. Manichaeism entered the steppe, and at Karabalgasun they built a walled capital — the first the steppe could live in year round."], ["Kyrgyz break the Uyghurs", "In 840 the Kyrgyz burned the Uyghur court. The people split three ways: to Turfan (Qocho), to Hexi (Ganzhou), and west over the Pamirs, where the Kara-Khanids would rise. The northern steppe stood empty for sixty years."], ["A century of the Khitan", "Abaoji united the eight tribes, took Balhae and the Sixteen Prefectures, and ruled pasture and field through northern and southern administrations. Zubu, Wugu and Dilie were enrolled in auxiliaries: the steppe entered the double-track age of \"steppe law for herds, Chinese law for farmers\"."], ["Mongol tribes", "After Liao fell the steppe had no master: Naimans in the west, Keraits in the middle, Tatars and Mongols contesting the east, while the Jin dug trenches and set them on each other. In 1206, at the kurultai on the Onon, the scattered tribes were renumbered into units of a thousand."], ["The Mongol Empire", "Genghis Khan rode west against Khwarezm; Subutai and Jebe circled the Caspian, broke the Kipchaks and beat the Rus princes on the Kalka. Relay posts ran from Karakorum to the Volga: for the first time an order could cross Eurasia within a season."], ["Four khanates", "Kublai and Ariq Böke fought for the throne and the empire split into Yuan, Golden Horde, Chagatai and Ilkhanate. Steppe income shifted from plunder to transit dues; Samarkand and Sarai became warehouses, and herders made way for caravans."], ["Northern Yuan and the Oirats", "The Yuan court withdrew to Shangdu and the steppe fell back into tribal confederacy: Tatars (the Northern Yuan khans) in the east, Oirats in the west. In 1449 Esen took the Ming emperor at Tumu and rode up to Beijing, then withdrew before the walls."], ["Khalkha and Oirats", "Dayan Khan's descendants divided into the Chakhar of the left wing, the Tümed of the right, and the Khalkha; in the west the four Oirat tribes pastured on the Ili and the Irtysh. Tibetan Buddhism came north, and monasteries moved with the herds — the steppe had a new centre."], ["The steppe between Qing and Russia", "In 1688 Galdan crossed the Khangai and broke the Khalkha; in 1691 the Dolon Nor assembly brought the Khalkha under the Qing. In 1755 Qing armies entered Ili, and in 1757 Amursana died in Russian territory: the Dzungar khanate and the Dzungar people left the map together. The two ends of the steppe were nailed down by two settled empires."], ["Khanates between two empires", "Qing set up the Ili generalcy and ruled the steppe through leagues, banners, border pickets and military farms; Russia advanced along the Orenburg and Siberian lines, Cossack villages strung along the rivers. Kokand, Bukhara and Khiva survived in the gap on cotton, caravans and the slave market. In 1822 the Kazakh khanate was abolished, and the last steppe polities turned into provinces, districts and protectorates."], ["End of the three khanates", "In 1864 the Northwest boundary protocol took the land west of Ili and around Lake Zaysan; in 1867 Russia set up the Turkestan governorate-general at Tashkent; Bukhara became a protectorate in 1868 and Khiva in 1873; Kokand was abolished as Fergana province in 1876. In 1881 the Treaty of St Petersburg returned the nine cities of Ili, and in 1884 Xinjiang became a province. By 1885 only three colours were left on the map: Qing, Russia, and two protectorates surviving in name — Turan as a political world ended here."], ["Revolution and delimitation", "In 1916 conscription for rear work set off a revolt; in 1917 Kokand autonomy lasted seventy-two days; from 1918 the Basmachi fought in the valleys for a decade. In 1920 Bukhara and Khiva became people's republics, and in 1924 Uzbekistan, Turkmenistan and Tajikistan were drawn by language — the steppe was divided for the first time not by cavalry but by a census table."]]
 };
 /* 纪事标题 · 三语 */
 const ET = [
@@ -2971,12 +2976,14 @@ function btPick(a){
   if(lg==='zh' || !a) return null;
   return lg==='ru'?a[0]:(lg==='uz'?a[1]:a[2]);
 }
-function bnLabel(s){ const v = btPick(window.__BTN && window.__BTN[s]); return v || s; }
-function bdLabel(s){ const v = btPick(window.__BTD && window.__BTD[s]); return v || null; }
+const EN_BTL = {"申河": "Indus", "希瓦": "Khiva", "列格尼察": "Legnica", "野狐岭": "Yehuling", "纳忽崖": "Naqu Cliffs", "丹丹坎": "Dandanaqan", "白登": "Baideng", "漠北": "Mobei", "郅支城": "Zhizhi", "参合陂": "Canhe Slope", "涅达奥河": "Nedao", "沙隆": "Châlons", "怛罗斯": "Talas", "迦勒迦河": "Kalka", "赛约河": "Sajó", "艾因贾鲁": "Ain Jalut", "安卡拉": "Ankara", "库里科沃": "Kulikovo", "土木堡": "Tumu", "昭莫多": "Jao Modo"};
+function bnLabel(s){ if((window.__LANG||'zh')==='en') return EN_BTL[s] || enOf(EN_EVTS, s); const v = btPick(window.__BTN && window.__BTN[s]); return v || s; }
+function bdLabel(s){ if((window.__LANG||'zh')==='en') return EN_EVTS[s] || null; const v = btPick(window.__BTD && window.__BTD[s]); return v || null; }
 
 function evLabel(s){
   const lg = window.__LANG || 'zh';
   if(lg==='zh') return s;
+  if(lg==='en') return enOf(EN_EVTS, s);
   const m = lg==='ru'?window.__ETR:(lg==='uz'?window.__ETU:window.__ETK);
   return (m && m[s]) || s;
 }
@@ -2998,7 +3005,7 @@ function narrOf(y){ let r=NARR[0]; for(const s of NARR) if(y>=s[0]) r=s; return 
 function narrIndex(y){ let i=0; for(let k=0;k<NARR.length;k++) if(y>=NARR[k][0]) i=k; return i; }
 
 function eraOf(y){ let n=ERAS[0][1]; for(const e of ERAS) if(y>=e[0]) n=e[1]; return n; }
-const fmt = y => y<0 ? '前 '+(-y) : ''+y;
+const fmt = y => { const l = window.__LANG||'zh'; if(l==='en') return y<0 ? (-y)+' BC' : ''+y; return y<0 ? '前 '+(-y) : ''+y; };
 
 /* 刻度：只给部分时代写字，避免拥挤 */
 const TICK_LABEL = innerWidth<=880
@@ -3041,6 +3048,9 @@ Object.keys(GROUPS).forEach(k=>{
 
 /* 纪年列表：按世纪分组，可折叠 */
 const ch = document.getElementById('chronicle');
+function cenLab(c){ const l = window.__LANG||'zh';
+  if(l==='en') return c < 0 ? (-c) + ' c. BC' : c + ' c. AD';
+  return c < 0 ? '前' + (-c) + ' 世纪' : c + ' 世纪'; }
 const CHN = { zh:'纪 年', ru:'Хроника', uz:'Solnoma', kk:'Шежіре' };
 ch.querySelector('h3').textContent = '纪 年 · ' + EVENTS.length + ' 条';
 let _lastCent = null, _grpRows = [];
@@ -3051,7 +3061,7 @@ EVENTS.forEach(ev=>{
     _lastCent = c; _grpRows = [];
     const h = document.createElement('div');
     h.className = 'chr';
-    const lab = c < 0 ? '前' + (-c) + ' 世纪' : c + ' 世纪';
+    const lab = cenLab(c);
     h.innerHTML = '<span>' + lab + '</span><i>▲</i>';
     h.dataset.grp = c;
     h.onclick = ()=>{
@@ -3174,7 +3184,8 @@ function render(){
     ev._el.style.opacity = on ? o.toFixed(2) : 0;
     if(on) ev._el.classList.add('on');
     const tx = ev._el.querySelector('text');
-    if(tx) tx.style.display = Math.abs(year-ev.y) <= 18 ? '' : 'none';
+    const evWin = (window.__LANG === 'en') ? 3 : 18;
+    if(tx) tx.style.display = Math.abs(year-ev.y) <= evWin ? '' : 'none';
     ev._row.classList.toggle('on', Math.abs(year-ev.y) <= 8);
     ev._row.classList.toggle('dim', !okS);
   });
@@ -3225,7 +3236,8 @@ const SEASON_L = {
   zh:['春','初夏','夏','秋初','盛夏','秋','深秋','初冬','冬','严冬'],
   ru:['Весна','Начало лета','Лето','Начало осени','Разгар лета','Осень','Поздняя осень','Начало зимы','Зима','Глухая зима'],
   uz:['Bahor','Yoz boshi','Yoz','Kuz boshi','Yoz choʻqqisi','Kuz','Kuz oxiri','Qish boshi','Qish','Qish choʻqqisi'],
-  kk:['Көктем','Жаз басы','Жаз','Күз басы','Жаз ортасы','Күз','Күз аяғы','Қыс басы','Қыс','Қақаған қыс']
+  kk:['Көктем','Жаз басы','Жаз','Күз басы','Жаз ортасы','Күз','Күз аяғы','Қыс басы','Қыс','Қақаған қыс'],
+  en:["Spring", "Early summer", "Summer", "Early autumn", "High summer", "Autumn", "Late autumn", "Early winter", "Winter", "Deep winter"]
 };
 const swashEl = document.getElementById('swash');
 const seasonTag = document.getElementById('seasonTag');
@@ -3357,7 +3369,8 @@ const CAPS = {
   '阿拉伯帝国':['大马士革',36.3,33.5], '嚈哒':['巴尔赫',66.9,36.7], '西夏':['兴庆府',106.3,38.5],
   '吐蕃':['逻些',91.1,29.65], '乌孙':['赤谷城',78.5,42.2], '康居':['卑阗城',68.0,42.8]
 };
-const CAPW = { zh:'都城', ru:'Столицы', uz:'Poytaxtlar', kk:'Астаналар' };
+const CAPW = { zh:'都城', ru:'Столицы', uz:'Poytaxtlar', kk:'Астаналар', en:'Capitals' };
+const EN_CAP = {"单于庭": "Chanyu court", "美稷": "Meiji", "弹汗山": "Mount Danhan", "可汗庭": "Khagan court", "都斤山": "Ötüken", "千泉": "Ming Bulak", "斡耳朵八里": "Ordu-Baliq", "高昌": "Qocho", "甘州": "Ganzhou", "八剌沙衮": "Balasagun", "叶尼塞": "Yenisei", "上京临潢府": "Shangjing", "会宁府": "Huining", "哈拉和林": "Karakorum", "大都": "Dadu", "萨莱": "Sarai", "阿力麻里": "Almaliq", "大不里士": "Tabriz", "玉龙杰赤": "Gurganj", "撒马尔罕": "Samarkand", "伊斯法罕": "Isfahan", "伊斯坦布尔": "Istanbul", "北京": "Beijing", "巴赫奇萨赖": "Bakhchisarai", "突厥斯坦": "Turkestan", "布哈拉": "Bukhara", "希瓦": "Khiva", "浩罕": "Kokand", "伊犁": "Ili", "圣彼得堡": "St Petersburg", "长安": "Chang'an", "开封": "Kaifeng", "大马士革": "Damascus", "巴尔赫": "Balkh", "兴庆府": "Xingqing", "逻些": "Lhasa", "赤谷城": "Chigu", "卑阗城": "Bitian"};
 function updateCaps(){
   const box = document.getElementById('caps');
   if(!box) return;
@@ -3367,6 +3380,7 @@ function updateCaps(){
   if(!vis.length){ box.textContent=''; return; }
   box.textContent = (CAPW[l]||'都城') + '　' + vis.map(pol=>{
     const nm = l==='zh' ? pol.name : polNom(pol.name);
+    if(l === 'en') return EN_CAP[CAPS[pol.name][0]] + ' (' + nm + ')';
     return CAPS[pol.name][0] + '（' + nm + '）';
   }).join(' · ');
 }
@@ -3396,7 +3410,8 @@ const DFR = {
   zh:{cap:'较 上 一 帧', into:'并入', out:'分出', none:'与上一帧同（仅疆域伸缩）', first:'首帧，无上一帧可比', stage:'阶段'},
   ru:{cap:'К прошлому кадру', into:'вошло', out:'вышло', none:'как в прошлом кадре (границы сдвинулись)', first:'первый кадр', stage:'этап'},
   uz:{cap:'Oldingi kadrga nisbatan', into:'qoʻshildi', out:'chiqdi', none:'oldingi kadr bilan bir xil', first:'birinchi kadr', stage:'bosqich'},
-  kk:{cap:'Алдыңғы кадрмен', into:'қосылды', out:'шықты', none:'алдыңғы кадрмен бірдей', first:'бірінші кадр', stage:'кезең'}
+  kk:{cap:'Алдыңғы кадрмен', into:'қосылды', out:'шықты', none:'алдыңғы кадрмен бірдей', first:'бірінші кадр', stage:'кезең'},
+  en:{cap:'Vs. previous frame', into:'joined', out:'left', none:'same as previous frame (borders only)', first:'first frame, nothing to compare', stage:'stage'}
 };
 function polAt(fy){
   const s = new Set();
@@ -3724,7 +3739,9 @@ const FIGNM = {
 ,
 };
 function figNom(name){
-  const v = FIGNM[name], l = window.__LANG || 'zh';
+  const l0 = window.__LANG || 'zh';
+  if(l0 === 'en') return enOf(EN_FIGS, name);
+  const v = FIGNM[name], l = l0;
   if(!v) return name;
   const i = l === 'ru' ? 0 : l === 'uz' ? 1 : l === 'kk' ? 2 : -1;
   return i < 0 ? name : v[i];
@@ -3732,13 +3749,15 @@ function figNom(name){
 function fmtL(v){
   const l = window.__LANG || 'zh';
   if (l === 'zh') return fmt(v);
+  if (l === 'en') return v < 0 ? ((-v) + ' BC') : ('' + v);
   if (v < 0) return (l === 'ru' ? 'до н.э. ' : l === 'uz' ? 'mil.av. ' : 'б.з.д. ') + (-v);
   return '' + v;
 }
 window.__PNM = POLNM;
 function polNom(name){
-  const v = POLNM[name];
   const l = window.__LANG || 'zh';
+  if(l === 'en') return enOf(EN_NAMES, name);
+  const v = POLNM[name];
   if(!v) return name;
   const i = l === 'ru' ? 0 : l === 'uz' ? 1 : l === 'kk' ? 2 : -1;
   return i < 0 ? name : v[i];
@@ -3747,6 +3766,7 @@ function polNom(name){
 function polTr(name){
   const lg = window.__LANG || 'zh';
   if(lg==='zh') return null;
+  if(lg==='en') return EN_PNOTE[name] || null;
   const a = window.__PT && window.__PT[name];
   if(!a) return null;
   return lg==='ru'?a[0]:(lg==='uz'?a[1]:a[2]);
@@ -3759,7 +3779,7 @@ function grpName(k){
   return (d && d.grp && d.grp[k]) || GROUPS[k].name;
 }
 function srcPrefix(){ const lg = window.__LANG||'zh';
-  return lg==='zh' ? '史源：' : (lg==='ru' ? 'Источник: ' : (lg==='uz' ? 'Manba: ' : 'Дерек: ')); }
+  return lg==='zh' ? '史源：' : (lg==='ru' ? 'Источник: ' : (lg==='uz' ? 'Manba: ' : (lg==='kk' ? 'Дерек: ' : 'Source: '))); }
 function cardPolity(pol){
   document.getElementById('cardK').textContent = grpName(pol.g);
   const pn = polNom(pol.name);
@@ -3768,16 +3788,17 @@ function cardPolity(pol){
     ? `${pol.sub}　·　${fmtL(pol.from)} — ${fmtL(pol.to)}`
     : `${pol.name}　·　${fmtL(pol.from)} — ${fmtL(pol.to)}`;
   const _pt = polTr(pol.name);
-  document.getElementById('cardP').textContent = (_pt ? _pt + '\n\n' : '') + pol.note;
+  document.getElementById('cardP').textContent = (_pt ? (_pt + ((window.__LANG||'zh')==='en' ? '' : '\n\n' + pol.note)) : pol.note);
   const cs = document.getElementById('cardSrc');
-  const sv = (typeof SRC!=='undefined') ? SRC[pol.id] : '';
+  let sv = (typeof SRC!=='undefined') ? SRC[pol.id] : '';
+  if((window.__LANG||'zh')==='en' && sv) sv = EN_SRC[sv] || sv;
   cs.textContent = sv ? srcPrefix()+sv : '';
   cs.classList.toggle('on', !!sv);
   const cn = document.getElementById('cardN');
   const y = Math.round(year);
   const peers = POLITIES.filter(x=>x!==pol && x.from<=y && x.to>y).sort((a,b)=>(a.from-b.from)||a.name.localeCompare(b.name)).slice(0,8);
   if(peers.length){
-    const L = { zh:'同期并存', ru:'современники', uz:'zamondoshlar', kk:'замандастар' }[window.__LANG||'zh'] || '同期并存';
+    const L = { zh:'同期并存', ru:'современники', uz:'zamondoshlar', kk:'замандастар', en:'contemporaries' }[window.__LANG||'zh'] || '同期并存';
     cn.innerHTML = '<div class="cl">' + L + '</div>' + peers.map(x=>{
       const nm = (window.__LANG||'zh')==='zh' ? x.name : polNom(x.name);
       return '<b data-id="'+x.id+'">'+nm+'</b>';
@@ -3854,7 +3875,8 @@ function cardEvent(ev){
   document.getElementById('cardS').textContent = _el==='zh' ? '草原编年' : (_el==='ru'?'степная хроника':(_el==='uz'?'dasht solnomasi':'дала шежіресі'));
   document.getElementById('cardP').textContent = ev.d;
   const cs2 = document.getElementById('cardSrc');
-  const sv2 = (typeof ESRC!=='undefined') ? ESRC[ev.t] : '';
+  let sv2 = (typeof ESRC!=='undefined') ? ESRC[ev.t] : '';
+  if((window.__LANG||'zh')==='en' && sv2) sv2 = EN_SRC[sv2] || sv2;
   cs2.textContent = sv2 ? '史源：'+sv2 : '';
   cs2.classList.toggle('on', !!sv2);
   document.getElementById('cardN').classList.remove('on');
@@ -3976,7 +3998,8 @@ function cardFigure(f){
     (GROUPS[f.g] ? '　·　'+GROUPS[f.g].name : '');
   document.getElementById('cardP').textContent = f.note;
   const fs2 = document.getElementById('cardSrc');
-  const fv2 = (typeof FSRC!=='undefined') ? FSRC[f.name] : '';
+  let fv2 = (typeof FSRC!=='undefined') ? FSRC[f.name] : '';
+  if((window.__LANG||'zh')==='en' && fv2) fv2 = EN_SRC[fv2] || fv2;
   fs2.textContent = fv2 ? '史源：'+fv2 : '';
   fs2.classList.toggle('on', !!fv2);
   card.classList.add('on');
@@ -4175,7 +4198,7 @@ const cPanel = document.getElementById('cpanel'), cWrap = document.getElementByI
 cWrap.innerHTML = CPANEL.map((r,i)=>
   `<div class="crow" data-i="${i}"><div class="cy">${fmt(r.y)}</div>` +
   `<div class="cc">${r.cn||''}</div><div class="cc">${r.st||''}</div><div class="cc">${r.w||''}</div></div>`
-).join('') + `<div class="cnote">三栏并置只看同时性：同一行里，中原、草原、西方各发生了什么。年份取该事发生之年，点行即跳到该年。</div>`;
+).join('') + `<div class="cnote">${(window.__LANG||'zh')==='en' ? 'Three columns for simultaneity only: in one row, what happened in China, on the steppe and in the West. The year given is the year of the event; tap a row to jump there.' : '三栏并置只看同时性：同一行里，中原、草原、西方各发生了什么。年份取该事发生之年，点行即跳到该年。'}</div>`;
 cWrap.addEventListener('click', e=>{
   const row = e.target.closest('.crow'); if(!row) return;
   const r = CPANEL[+row.dataset.i];
@@ -4472,6 +4495,20 @@ const ERA_L = {
       'Жоңғарлар','Цинь-Ресей шекарасы','Екі империя шекарасы','Орыс Түркістаны',
       'Империя шегіндегі дала','Төңкеріс және шекаралау']
 };
+ERA_L.en = ["Saka age", "Rise of the Xiongnu", "South and north", "Xianbei take over", "Rouran khaganate", "Turkic khaganate", "Uyghurs take over", "Kyrgyz and the migrations", "Khitan state", "Mongol storm", "Timur", "Ottomans", "Russia moves east", "Dzungars", "Qing–Russian divide", "Between two empires", "Russian Turkestan", "Steppe under empires", "Revolution and delimitation"];
+
+/* ========== 英文（第五语）· 按中文原串索引的映射表 ========== */
+const EN_NAMES = {"斯基泰": "Scythians", "塞人": "Saka", "月氏": "Yuezhi", "东胡": "Donghu", "丁零": "Dingling", "匈奴": "Xiongnu", "南匈奴": "Southern Xiongnu", "匈人": "Huns", "汉": "Han", "乌孙": "Wusun", "康居": "Kangju", "奄蔡 / 阿兰": "Yancai / Alans", "鲜卑": "Xianbei", "柔然": "Rouran", "阿瓦尔汗国": "Avar Khaganate", "格皮德王国": "Gepid Kingdom", "匈人余部 · 库特里古尔": "Hunnic remnant · Kutrigurs", "乌提古尔": "Utigurs", "奥诺古尔": "Onogurs", "嚈哒": "Hephthalites", "突厥汗国": "Turkic Khaganate", "东突厥": "Eastern Turks", "西突厥": "Western Turks", "后突厥": "Second Turkic Khaganate", "薛延陀": "Xueyantuo", "铁勒诸部 · 回纥": "Tiele tribes · Uyghurs", "可萨": "Khazars", "大保加利亚": "Great Bulgaria", "伏尔加保加尔": "Volga Bulgars", "多瑙保加利亚": "Danubian Bulgars", "突骑施": "Türgesh", "葛逻禄": "Karluks", "喀喇汗": "Kara-Khanids", "回纥汗国": "Uyghur Khaganate", "高昌回鹘": "Qocho Uyghurs", "甘州回鹘": "Ganzhou Uyghurs", "黠戛斯": "Yenisei Kyrgyz", "马扎尔": "Magyars", "佩切涅格": "Pechenegs", "钦察 · 库曼": "Kipchaks · Cumans", "契丹 · 辽": "Khitan · Liao", "西辽": "Western Liao", "女真 · 金": "Jurchen · Jin", "大蒙古国": "Mongol Empire", "元": "Yuan", "金帐汗国": "Golden Horde", "察合台汗国": "Chagatai Khanate", "伊儿汗国": "Ilkhanate", "花剌子模": "Khwarezm", "帖木儿帝国": "Timurid Empire", "塞尔柱": "Seljuks", "奥斯曼": "Ottomans", "明": "Ming", "乌古斯叶护国": "Oghuz Yabghu state", "克里米亚汗国": "Crimean Khanate", "诺盖汗国": "Nogai Horde", "阿斯特拉罕汗国": "Astrakhan Khanate", "西伯利亚汗国": "Sibir Khanate", "塔塔儿部": "Tatars", "蔑儿乞部": "Merkits", "汪古部": "Onguds", "基马克汗国": "Kimak Khanate", "乃蛮": "Naimans", "克烈": "Keraits", "蒙古诸部": "Mongol tribes", "西夏": "Western Xia", "唐": "Tang", "宋": "Song", "吐蕃": "Tibet", "阿拉伯帝国": "Arab Caliphate", "北元 · 鞑靼": "Northern Yuan · Tatars", "瓦剌": "Oirats", "哈萨克汗国": "Kazakh Khanate", "布哈拉汗国": "Bukhara Khanate", "布哈拉酋长国": "Bukhara Emirate", "布哈拉·保护国": "Bukhara (protectorate)", "希瓦汗国": "Khiva Khanate", "希瓦·保护国": "Khiva (protectorate)", "浩罕汗国": "Kokand Khanate", "喀尔喀蒙古": "Khalkha Mongols", "准噶尔汗国": "Dzungar Khanate", "俄属草原": "Russian steppe", "突厥斯坦总督区": "Turkestan Governorate", "塔兰奇苏丹国": "Taranchi Sultanate", "哲德沙尔汗国": "Yettishar Khanate", "清": "Qing", "俄国": "Russia", "中华民国": "Republic of China", "布哈拉人民共和国": "Bukhara People's Republic", "花剌子模人民共和国": "Khorezm People's Republic"};
+const EN_FIGS = {"冒顿单于": "Modu Chanyu", "阿提拉": "Attila", "哲别": "Jebe", "屈出律": "Kuchlug", "成吉思汗": "Genghis Khan", "伊本·法德兰": "Ibn Fadlan", "帖木儿": "Timur", "土门可汗": "Bumin Qaghan", "阙特勤": "Kul Tigin", "拔都": "Batu", "也先": "Esen", "耶律大石": "Yelü Dashi", "昔班尼": "Shaybani", "噶尔丹": "Galdan", "木杆可汗": "Muqan Qaghan", "默啜可汗": "Qapaghan Qaghan", "旭烈兀": "Hulagu", "忽必烈": "Kublai", "完颜阿骨打": "Wanyan Aguda", "苏莱曼一世": "Suleiman I", "巴布尔": "Babur", "摩诃末": "Khwarezmshah", "俺答汗": "Altan Khan", "考夫曼": "Kaufman", "阿古柏": "Yaqub Beg", "左宗棠": "Zuo Zongtang", "曾纪泽": "Zeng Jize", "普里斯库斯": "Priscus"};
+const EN_EVTS = {"使团入匈": "Embassy to Attila", "圣彼得堡条约": "Treaty of St Petersburg", "新疆建省": "Xinjiang made a province", "伊犁塔兰奇起事": "Taranchi rising at Ili", "甘凉道断": "Gansu road cut", "粮台重设": "Grain depots re-established", "哲德沙尔立国": "Yettishar proclaimed", "肃州降": "Suzhou surrenders", "清军出关": "Qing army crosses the pass", "南疆底定": "Southern Xinjiang subdued", "阿古柏死": "Death of Yaqub Beg", "俄取塔什干": "Russians take Tashkent", "冒顿鸣镝": "Modu's whistling arrow", "白登之围": "Siege of Baideng", "匈奴取河西": "Xiongnu seize Hexi", "漠北之战": "Battle of Mobei", "五单于争立": "Five chanyus contend", "呼韩邪附汉": "Huhanye submits to Han", "南北匈奴分立": "Xiongnu split in two", "燕然勒石": "Inscription at Yanran", "北匈奴西迁": "Northern Xiongnu go west", "檀石槐立庭": "Tanshihuai sets his court", "匈人现身伏尔加": "Huns appear on the Volga", "柔然称可汗": "Rouran take the khaganate", "阿提拉兵临罗马": "Attila before Rome", "突厥灭柔然": "Turks destroy the Rouran", "库特里古尔兵临君士坦丁堡": "Kutrigurs at Constantinople", "格皮德亡 · 阿瓦尔入潘诺尼亚": "Gepids fall, Avars enter Pannonia", "阿瓦尔入潘诺尼亚": "Avars enter Pannonia", "阿瓦尔围君士坦丁堡": "Avars besiege Constantinople", "突厥与波斯灭嚈哒": "Turks and Persia destroy the Hephthalites", "东西突厥分裂": "Turks split east and west", "唐灭东突厥": "Tang destroys the Eastern Turks", "铁勒诸部内附": "Tiele tribes submit", "唐灭西突厥": "Tang destroys the Western Turks", "库布拉特统一保加尔诸部": "Kubrat unites the Bulgars", "保加尔人渡多瑙河": "Bulgars cross the Danube", "后突厥复国": "Second Turkic Khaganate", "查理曼灭阿瓦尔": "Charlemagne destroys the Avars", "马扎尔居乌拉尔—伏尔加": "Magyars between Urals and Volga", "基马克据额尔齐斯": "Kimaks on the Irtysh", "佩切涅格西迁": "Pechenegs move west", "罗斯破可萨": "Rus destroy the Khazars", "塞尔柱建国": "Seljuk state founded", "列文尼昂之战": "Battle of Levounion", "辽亡 · 耶律大石西走": "Liao falls, Yelü Dashi goes west", "成吉思汗即位": "Temüjin becomes Genghis Khan", "蒙古西征花剌子模": "Mongols invade Khwarezm", "蒙古军入匈牙利": "Mongols enter Hungary", "旭烈兀陷巴格达": "Hulagu takes Baghdad", "元亡北归": "Yuan falls, Mongols go north", "帖木儿称汗": "Timur takes the throne", "帖木儿死于东征": "Timur dies on campaign", "奥斯曼取君士坦丁堡": "Ottomans take Constantinople", "金帐汗国终结": "End of the Golden Horde", "赵武灵王胡服骑射": "King Wuling of Zhao adopts nomad dress and horse archery", "陈汤破郅支城": "Chen Tang storms Zhizhi's city", "回纥建国": "Uyghur Khaganate founded", "怛罗斯之战": "Battle of Talas", "黠戛斯破回鹘": "Kyrgyz destroy the Uyghurs", "克鲁姆败拜占庭": "Krum defeats Byzantium", "伊本·法德兰抵保加尔": "Ibn Fadlan reaches the Bulgars", "耶律阿保机建国": "Abaoji founds the Liao", "拜占庭灭保加利亚": "Byzantium destroys Bulgaria", "塞尔柱入巴格达": "Seljuks enter Baghdad", "卡特万之战": "Battle of Qatwan", "乃蛮覆灭": "Naimans destroyed", "迦勒迦河之战": "Battle of the Kalka", "艾因贾鲁之战": "Battle of Ain Jalut", "库里科沃之战": "Battle of Kulikovo", "涅达奥河之战": "Battle of the Nedao", "土木堡之变": "Tumu crisis", "乌格拉河对峙": "Stand on the Ugra", "哈萨克汗国建立": "Kazakh Khanate founded", "丹丹坎之战": "Battle of Dandanaqan", "王汗败亡": "Ong Khan defeated", "野狐岭之战": "Battle of Yehuling", "基辅陷落": "Kiev falls", "赛约河 · 列格尼察": "Sajo and Legnica", "撒马尔罕陷落": "Samarkand falls", "申河之战": "Battle of the Indus", "屈出律亡 · 西辽灭": "Kuchlug dies, Western Liao ends", "纳忽崖之战": "Battle of Chakirmaut", "铁木真灭塔塔儿": "Temüjin destroys the Tatars", "金帐解体 · 诸汗国分立": "Golden Horde breaks up", "叶尔马克越乌拉尔": "Yermak crosses the Urals", "喀山陷落": "Kazan falls", "莫斯科之火": "Moscow burns", "勘分西北界约记": "Northwest boundary protocol", "希瓦成保护国": "Khiva becomes a protectorate", "浩罕汗国灭": "Kokand Khanate abolished", "土尔扈特东归": "Torghut return east", "哈萨克汗国废": "Kazakh Khanate abolished", "俄军远征希瓦": "Russian expedition to Khiva", "准噶尔建国": "Dzungar state founded", "清军入关": "Qing enter Shanhai Pass", "多伦会盟": "Dolon Nor assembly", "准噶尔汗国灭": "Dzungar Khanate destroyed", "中亚起义": "Central Asian revolt", "浩罕自治": "Kokand autonomy", "巴斯马奇起事": "Basmachi rising", "布哈拉与希瓦改制": "Bukhara and Khiva become republics", "中亚民族划界": "National delimitation in Central Asia", "土门灭柔然·突厥建国": "Bumin destroys the Rouran; khaganate founded", "突厥使节抵君士坦丁堡": "Turkic embassy at Constantinople", "沙隆之战": "Battle of the Catalaunian Plains", "赛约河之战": "Battle of the Sajó", "蒙古陷巴格达": "Mongols take Baghdad", "安卡拉之战": "Battle of Ankara", "昭莫多之战": "Battle of Jao Modo", "希瓦之役": "Khiva campaign"};
+const EN_PASS = {"玉门关": "Yumen Pass", "阳关": "Yang Pass", "嘉峪关": "Jiayu Pass", "雁门关": "Yanmen Pass", "居庸关": "Juyong Pass", "铁门关": "Iron Gate", "达坂城": "Dabancheng", "杰尔宾特": "Derbent", "达里尔": "Darial", "开伯尔": "Khyber"};
+const EN_PASSG = {"河西走廊": "Hexi Corridor", "阴山 · 雁门": "Yin Shan · Yanmen", "天山南北": "Both sides of the Tianshan", "高加索": "Caucasus", "兴都库什": "Hindu Kush"};
+const EN_STATION = {"长安": "Chang'an", "兰州": "Lanzhou", "甘州": "Ganzhou", "肃州": "Suzhou", "哈密": "Hami", "吐鲁番": "Turfan", "焉耆": "Karashahr", "库车": "Kucha", "阿克苏": "Aksu", "喀什噶尔": "Kashgar", "撒马尔罕": "Samarkand", "归化": "Guihua", "乌里雅苏台": "Uliastai", "科布多": "Khovd", "古城": "Gucheng", "西安": "Xi'an", "巴里坤": "Barkol", "乌鲁木齐": "Urumqi", "伊犁": "Ili (Ghulja)"};
+const EN_JR = {"silk": ["Northern Silk Road", "Out of Chang'an, through the four commanderies of Hexi, over both sides of the Tianshan, down into Transoxiana. A road that turned silk into horses and carried sutras back east."], "post": ["Post road of the north", "The relay line laid after the Kangxi campaigns against the Dzungars: north from Guihua, through Uliastai and Khovd, on to Gucheng."], "ili": ["The Ili grain road", "Opened after the Qianlong conquest of Dzungaria: from Suzhou past Jiayu Pass, through Hami and Barkol, to the nine cities of Ili."]};
+window.__ENEV = EN_EVTS;
+const EN_SRC = {"1916年6月俄廷下令征调中亚居民赴前线挖战壕，豁免名额极少。费尔干纳、七河、草原各地起事，俄军镇压，数十万人越境入新疆——草原最后一次以人口流动的方式抗议国家。": "In June 1916 the Russian government ordered Central Asians conscripted for labour behind the front, with almost no exemptions. Fergana, Semirechye and the steppe rose, the army crushed the risings, and hundreds of thousands crossed into Xinjiang — the steppe's last protest by migration.", "1917年11月，突厥斯坦穆斯林第四次大会在浩罕宣布自治，成立浩罕自治政府，主张联邦制与教法并存。1918年2月塔什干苏维埃军队破城，自治政府存在七十二天。": "In November 1917 the fourth Muslim congress of Turkestan declared autonomy at Kokand and formed a provisional government combining federalism with sharia. In February 1918 Tashkent's Soviet troops broke into the city; the government had lasted seventy-two days.", "1918年起费尔干纳谷地出现以“巴斯马奇”为名的武装队伍，抗征粮、抗征兵，依靠山地与跨境亲族网络；战事断断续续到1930年代，是草原最后一场旧式游击战。": "From 1918 armed bands known as Basmachi appeared in the Fergana valley, resisting grain requisition and conscription, living off the mountains and cross-border kin. The fighting sputtered on into the 1930s — the steppe's last old-style guerrilla war.", "1920年2月希瓦汗国被废，9月红军攻入布哈拉，末代埃米尔出走。布哈拉、花剌子模两个人民苏维埃共和国相继成立：有国旗、有宪法，铁路与棉花归莫斯科。": "In February 1920 the Khiva khanate was abolished; in September the Red Army entered Bukhara and the last emir fled. The Bukharan and Khorezm people's Soviet republics followed — flags, constitutions, and railways and cotton belonging to Moscow.", "1924年苏俄按语言与人口重划中亚：乌兹别克、土库曼苏维埃共和国成立，塔吉克先属乌兹别克、1929年升为加盟共和国；布哈拉与花剌子模两共和国撤销。草原的旧地名至此让位于民族共和国。": "In 1924 Soviet Russia redrew Central Asia by language and population: the Uzbek and Turkmen SSR were formed, Tajikistan first under Uzbekistan and a union republic from 1929; Bukhara and Khorezm were abolished. The old place names of the steppe gave way to national republics.", "希罗多德《历史》卷四": "HerodotusTheophylact Simocatta, HistoriesBook IV", "贝希斯敦铭文；《汉书·西域传》": "Behistun inscription; Book of Han, \"Western Regions\"", "《史记·大宛列传》": "Records of the Grand Historian, \"Dayuan\"", "《史记·匈奴列传》": "Records of the Grand Historian, \"Xiongnu\"", "《史记·匈奴列传》；《魏书·高车传》": "Records of the Grand Historian, \"Xiongnu\"; Book of Wei, \"Gaoche\"", "《史记·匈奴列传》；《汉书·匈奴传》": "Records of the Grand Historian, \"Xiongnu\"; Book of Han, \"Xiongnu\"", "《后汉书·南匈奴列传》": "Book of the Later Han, \"Southern Xiongnu\"", "阿米阿努斯《罗马史》；普里斯库斯《使匈记》": "Ammianus MarcellinusAmmianus Marcellinus, Res Gestae; PriscusPriscus, Embassy to Attila", "约达尼斯《哥特史》；保罗执事《伦巴德人史》": "JordanesJordanes, Getica; Paul the DeaconPaul the Deacon, History of the Lombards", "普里斯库斯《使匈记》残卷；塞奥法尼斯《编年》": "PriscusPriscus, Embassy to Attilafragments; TheophanesTheophanes, Chronographia", "普里斯库斯《使匈记》残卷；普罗科皮乌斯《战史》": "PriscusPriscus, Embassy to Attilafragments; ProcopiusProcopius, Wars", "塞奥法尼斯《编年》；《保加尔诸王名录》": "TheophanesTheophanes, Chronographia; List of Bulgar Khans", "《史记》《汉书》帝纪": "Records of the Grand HistorianBook of HanBasic Annals", "《汉书·西域传》": "Book of Han, \"Western Regions\"", "《魏略·西戎传》；约瑟夫斯《犹太战争》": "Weilüe, \"Western Peoples\"; JosephusJosephus, The Jewish War", "《后汉书·乌桓鲜卑列传》": "Book of the Later Han, \"Wuhuan and Xianbei\"", "《魏书·蠕蠕传》": "Book of Wei, \"Rouran\"", "《魏书·蠕蠕传》；塞奥菲拉克特《历史》": "Book of Wei, \"Rouran\"; Theophylact SimocattaTheophylact Simocatta, Histories", "《魏书·西域传》；《洛阳伽蓝记》": "Book of Wei, \"Western Regions\"; Record of the Monasteries of Luoyang", "《周书·突厥传》；阙特勤碑": "Book of Zhou, \"Turks\"; Kül Tigin stela", "《旧唐书·突厥传》": "Old Book of Tang, \"Turks\"", "《旧唐书·突厥传》；《大唐西域记》": "Old Book of Tang, \"Turks\"; Great Tang Records on the Western Regions", "《旧唐书·突厥传》；毗伽可汗碑": "Old Book of Tang, \"Turks\"; Bilge Khagan stela", "《旧唐书·回纥传》；《新唐书·回鹘传》": "Old Book of Tang, \"Uyghurs\"; New Book of Tang, \"Uyghurs\"", "《旧唐书·铁勒传》": "Old Book of Tang, \"Tiele\"", "《可萨书信》；马苏第《黄金草原》": "Khazar Correspondence; al-Masudial-Masudi, Meadows of Gold", "《穆贾马尔编年》": "Mujmal al-Tawarikh", "伊本·法德兰《游记》": "Ibn FadlanIbn Fadlan, Risala", "塞奥法尼斯《编年》；《匈牙利人业绩》": "TheophanesTheophanes, Chronographia; Gesta Hungarorum", "《新唐书·回鹘传》": "New Book of Tang, \"Uyghurs\"", "《喀喇汗王朝史》；麻赫穆德·喀什噶里《突厥语大词典》": "History of the Kara-Khanids; Mahmud al-KashghariDīwān Lughāt al-Turk", "《旧唐书·回纥传》；回鹘毗伽可汗碑": "Old Book of Tang, \"Uyghurs\"; Uyghur Bilge Khagan stela", "《宋史·高昌传》；《元史·巴而术阿而忒的斤传》": "History of Song, \"Qocho\"; History of Yuan, \"Barchuq Art Tegin\"", "《宋史·回鹘传》": "History of Song, \"Uyghurs\"", "《新唐书·黠戛斯传》": "New Book of Tang, \"Kyrgyz\"", "《匈牙利人业绩》；君士坦丁《帝国治理论》": "Gesta Hungarorum; Constantine PorphyrogenitusDe Administrando Imperio", "君士坦丁《帝国治理论》": "Constantine PorphyrogenitusDe Administrando Imperio", "《俄罗斯原始编年史》；拉施特《史集》": "Primary Chronicle; Rashid al-Din, Jami' al-Tawarikh", "《辽史》": "History of Liao", "《辽史·西辽本末》；《金史》": "History of Liao, \"Western Liao\"; History of Jin", "《金史》": "History of Jin", "《蒙古秘史》；拉施特《史集》": "Secret History of the Mongols; Rashid al-Din, Jami' al-Tawarikh", "《元史》": "History of Yuan", "拉施特《史集》；《金帐汗国史》": "Rashid al-Din, Jami' al-Tawarikh; History of the Golden Horde", "拉施特《史集》；《蒙古入侵时期的突厥斯坦》": "Rashid al-Din, Jami' al-Tawarikh; Barthold, Turkestan Down to the Mongol Invasion", "拉施特《史集》；《瓦撒夫史》": "Rashid al-Din, Jami' al-Tawarikh; Wassaf, Tarikh-i Wassaf", "《世界征服者史》": "Juvaini, History of the World Conqueror", "《帖木儿武功记》（Zafernama）；克拉维约《东使记》": "Zafarnama（Zafernama）; ClavijoClavijo, Embassy to Tamerlane", "《塞尔柱纪》（ Ibn al-Athir ）": "Ibn al-Athir, al-Kamil（ Ibn al-Athir ）", "《奥斯曼帝国编年》；《卡特普·切莱比》": "Ottoman chronicles; Katip Çelebi", "《明史》": "History of Ming", "《突厥世系》（Jami\\' al-Tawarikh）；喀什噶里": "Shajara-i Turk（Jami\\' al-Tawarikh）; al-Kashghari", "《元朝秘史》；《史集·部族志》；王国维《鞑靼考》": "Secret History of the Mongols; Jami\\' al-Tawarikh, \"Tribes\"; Wang GuoweiWang Guowei, \"A Study of the Tatars\"", "《元朝秘史》第 102–198 节；《史集·部族志》": "Secret History of the Mongols§§102–198; Jami\\' al-Tawarikh, \"Tribes\"", "《元史·阿剌兀思剔吉忽里传》；拉施特《史集》；《汪古部事辑》": "History of Yuan, \"Alaqush Tegin Quri\"; Rashid al-Din, Jami' al-Tawarikh; Collected Materials on the Önggüd", "《蒙古秘史》": "Secret History of the Mongols", "《宋史·夏国传》；《西夏书事》": "History of Song, \"Xia\"; Xixia shushi", "《明史·鞑靼传》": "History of Ming, \"Tatars\"", "《明史·瓦剌传》；《蒙古源流》": "History of Ming, \"Oirats\"; Erdeni-yin Tobchi", "《哈萨克系谱》；《突厥世系》": "Genealogy of the Kazakhs; Shajara-i Turk", "《布哈拉史》（Mohammed Yusuf Munshi）": "History of Bukhara（Mohammed Yusuf Munshi）", "《希瓦汗国史》；《俄国在中亚》": "History of the Khanate of Khiva; Russia in Central Asia", "《浩罕汗国史》（Nalivkin）": "History of the Khanate of Kokand（Nalivkin）", "《清史稿·新疆建省志》；俄国外交档案《伊犁事宜》": "Draft History of Qing, \"Xinjiang as a Province\"; Russian diplomatic archivesIli affairs (Russian diplomatic archives)", "包罗杰《阿古柏伯克传》；《清史稿·左宗棠传》": "BoulgerBoulger, Life of Yakoob Beg; Draft History of Qing, \"Zuo Zongtang\"", "《蒙古源流》；《清史稿》": "Erdeni-yin Tobchi; Draft History of Qing", "《清史稿·准噶尔传》；《准噶尔汗国史》": "Draft History of Qing, \"Dzungars\"; History of the Dzungar Khanate", "两《唐书》；《资治通鉴》": "the two Books of Tang; Zizhi Tongjian", "《宋史》": "History of Song", "《旧唐书·吐蕃传》；《敦煌吐蕃历史文书》": "Old Book of Tang, \"Tibet\"; Dunhuang Tibetan documents", "塔巴里《历代先知与帝王史》": "al-Tabarial-Tabari, History of the Prophets and Kings", "《清史稿》": "Draft History of Qing", "《俄国编年史汇编》": "Complete Collection of Russian Chronicles", "格来家族谱系；《克里米亚汗国史》": "Giray family genealogy; History of the Crimean Khanate", "《诺盖史料》；克拉维约《帖木儿游记》": "Nogai sources; ClavijoClavijo, Embassy to Tamerlane", "《喀山编年史》；《俄国编年史》": "Kazan Chronicle; Russian chronicles", "《西伯利亚编年史》；列梅佐夫《西伯利亚图志》": "Siberian Chronicle; RemezovRemezov, Drawing Book of Siberia"};
+const EN_PNOTE = {"斯基泰": "A nomadic confederacy on the northern Black Sea, the model of Herodotus' \"horse-riding people\". Known from royal kurgans and gold work; after the fourth century BC the Sarmatians took their place.", "塞人": "Eastern Iranian pastoralists of the Ili, Semirechye and the Pamirs. Persian inscriptions call them Saka, the Chinese \"Sai\". After the Yuezhi moved west they drifted south into Kashmir and the upper Indus.", "月氏": "Pastured between Dunhuang and the Qilian, \"a hundred thousand bows\". Broken by the Xiongnu in the second century BC, most moved west to the Oxus, founded the Great Yuezhi and later the Kushans.", "东胡": "A tribal grouping north and south of the Greater Khingan, contesting the eastern half of the steppe with the Xiongnu. Broken by Modu; the remnants became the Wuhuan and Xianbei.", "丁零": "Fishing and herding people around Lake Baikal, subjects of the Xiongnu. The later Tiele and Uyghurs trace their line to them.", "匈奴": "The first steppe empire to unite the northern desert. The chanyu sat at the centre, left and right worthy kings held east and west; in 209 BC Modu took power, broke the Donghu, drove the Yuezhi west and commanded over three hundred thousand bows. The language is still unclassified — Mongolic and Turkic theories both stand.", "南匈奴": "In 51 BC Huhanye submitted to Han and led his people south to the Yin Shan and the Ordos to guard the frontier. They merged into the Central Plains; Liu Yuan, founder of the Han-Zhao in the fourth century, claimed descent from them.", "匈人": "A cavalry power that appeared on the Volga–Don in the late fourth century, called Hunni in Europe. In 452 Attila stood before Rome; he died suddenly in 453, his sons were beaten at the Nedao in 454, and the empire collapsed at once. Their link to the northern Xiongnu is still disputed.", "汉": "The farming empire that faced the Xiongnu for four centuries. After the battle of Mobei in 119 BC it took Hexi and opened the Western Regions, and in 60 BC set up the Protectorate. The Long Wall and marriage alliances were two faces of the same standoff.", "乌孙": "A pastoral state on the Ili and Tekes, \"a hundred and twenty thousand households, six hundred and thirty thousand souls\". Allied by marriage with Han, it was China's western lever against the Xiongnu.", "康居": "A pastoral kingdom from the lower Syr Darya to the Aral, with caravans passing between Dayuan and Yancai. The Zhizhi chanyu fled here.", "奄蔡 / 阿兰": "Sarmatian pastoralists from the northern Caspian to the Don. Broken by the Huns in 375, part moved west, part south into the Caucasus — among the ancestors of the Ossetes.", "鲜卑": "Descendants of the Donghu who took the whole northern desert after the northern Xiongnu left. In the mid-second century Tanshihuai set his court on Mount Danhan, beat the Buyeo in the east and the Wusun in the west, and held all the old Xiongnu land.", "柔然": "Shelun united the north and coined the title khagan, fighting Northern Wei for a century. Destroyed by the Turks in 552; the remnant went west and appears in Byzantine sources as the Avars.", "阿瓦尔汗国": "The Rouran remnant that went west: envoys to Byzantium from 557, across the Danube in 562, and after destroying the Gepids with the Lombards in 568, masters of all Pannonia from a ring of wooden forts. Their joint attack on Constantinople with Persia failed in 626; Charlemagne destroyed them in 796, and no steppe power remained in Europe until the Magyars.", "格皮德王国": "The moving force at the Nedao. Ardaric led the Gepids into Dacia and along the Tisza, styled \"allies\" of East Rome while acting on their own. Destroyed by the Lombards and Avars in 567, their land passed to the Avars.", "匈人余部 · 库特里古尔": "The eastern Hunnic branch after the Nedao, split into Kutrigurs and Utigurs between the Don and the Sea of Azov — mercenaries and a frontier threat for East Rome. In the winter of 558 they crossed the frozen Danube and reached the walls of Constantinople. Broken by the Avars in the 550s; some joined them, others stayed on the northern Black Sea with the Bulgar tribes.", "乌提古尔": "Hunnic remnant east of the Don, between the Azov and the Kuban, kin to the Kutrigurs and their hereditary enemies. Byzantium habitually set the two on each other; Priscus, on embassy, found their customs the same. Absorbed by the Avars in the mid-sixth century, they later became one branch of Great Bulgaria.", "奥诺古尔": "A Bulgar–Ugric mix on the Kuban and the northern Caucasus, perhaps the \"ten tribes\" behind the name Onogur. Under Kubrat from the 620s; one branch crossed the Danube with Asparukh, another stayed in the Caucasus as Khazar subjects.", "嚈哒": "The \"White Huns\", holding Tokharistan and Transoxiana, at times reaching the Indus and pressing Persia. Destroyed in 567 between Sasanian Persia and the Turks, after which Transoxiana passed to the Turks.", "突厥汗国": "The Ashina rose in the Altai and destroyed the Rouran in 552. At its height it ran from the Liao Sea to the Black Sea; caravans on the silk road travelled under the khagan's arrow.", "东突厥": "The court stood at Ötüken on the upper Orkhon. In 630 Li Jing raided the Yin Shan by night and took the khagan captive; the steppe tribes hailed the Tang emperor as Heavenly Qaghan.", "西突厥": "Five Nushibi and five Dulu tribes held Transoxiana, Semirechye and Tokharistan. After the 630s the Bulgars and Khazars on the Black Sea broke away and the western half was lost in fact. In 657 Su Dingfang destroyed the last khagan.", "后突厥": "Qutlugh raised men at Black Sand City in 682 and restored the state; under Qapaghan four hundred thousand bows rode west against the Türgesh and east against the Khitan, raiding into Hebei. Bilge, Kul Tigin and Tonyukuk ruled together and left the Orkhon stelae. Destroyed by the Uyghurs in 744.", "薛延陀": "A Tiele tribe, like the Uyghurs out of the Dingling. After the eastern Turks fell in 630, Yinan crossed north and set his court at Ötüken, led the Tiele and was enfeoffed by Tang as True Pearl Bilge Khagan; destroyed by Tang and the Uyghurs in 646.", "铁勒诸部 · 回纥": "After the Xueyantuo fell, the Tiele tribes of the north — Uyghur, Pugu, Tongluo, Bayirku and others — divided the land under the loose rule of the Yanran protectorate, and Uyghur chiefs campaigned for Tang. In 682 Qutlugh rose at Black Sand City and they were folded back into the Turks until the Uyghurs turned the tables in 744.", "可萨": "A Turkic khaganate between the Volga and the Don whose elite adopted Judaism, taxing the northern silk road and long blocking Arab advance northward. Broken by Kievan Rus in 965.", "大保加利亚": "Kubrat united the Utigurs, Kutrigurs and others on the northern Azov steppe. After his death in 668 his sons divided: one went north to the Volga, one crossed the Danube to found the First Bulgarian Empire, one stayed under the Khazars.", "伏尔加保加尔": "A trading town-state at the confluence of the Volga and the Kama, exchanging furs and honey for eastern silver. Destroyed by the Mongol western campaign in 1236.", "多瑙保加利亚": "Asparukh crossed the Danube and in 681 made terms with Byzantium, with Pliska as capital. From the ninth century it became Slavic and Orthodox; under Krum and Symeon its armies reached the walls of Constantinople, and in 1018 Basil II ended it.", "突骑施": "Formed from the western Turkic remnant, dominant in Semirechye under Suluk and repeatedly at war with the Arabs over Transoxiana. Absorbed by the Karluks in 766.", "葛逻禄": "The three Karluk tribes changed sides at Talas in 751 and helped the Arabs beat Tang. They then held Semirechye and Kashgar and became the root of the Kara-Khanid state.", "喀喇汗": "The first Islamised Turkic dynasty, with capitals at Kashgar and Balasagun. The Dīwān Lughāt al-Turk was compiled at this court in the eleventh century.", "回纥汗国": "Kutlugh Bilge Köl destroyed the second khaganate and founded it, with its capital Ordu-Baliq on the Orkhon. It helped Tang put down An Lushan and made Manichaeism the state religion. Destroyed by the Kyrgyz in 840.", "高昌回鹘": "Founded by Uyghurs who moved west, with its capital at Qocho (Turfan), where Buddhist and Manichaean texts flourished side by side. Submitted to the Mongols in 1209.", "甘州回鹘": "A Uyghur state in the Hexi corridor controlling the Uyghur trade road; absorbed by Western Xia after 1028.", "黠戛斯": "The \"Jiankun\" of the upper Yenisei, red-haired and green-eyed. They burned the Uyghur court in 840 and briefly dominated the northern steppe, then withdrew to the forest.", "马扎尔": "Ugric riders between the Don and the Dnieper. In the eighth century they lived in \"Magna Hungaria\" south of the Urals, moved west to the Don in the ninth, crossed the Carpathians in 895 and settled Pannonia — the Hungarians of today.", "佩切涅格": "Oghuz pastoralists who moved west from the Volga–Ural steppe at the end of the ninth century, pushed the Magyars out and held the northern Black Sea from the Don to the Danube, long blocking Kievan Rus. Crushed by Byzantium and the Cumans at Levounion in 1091.", "钦察 · 库曼": "The \"Cuman steppe\" from the Irtysh to the Danube, many tribes and no common ruler. Broken by the Mongol campaigns from 1236; the remnant moved west into Hungary.", "契丹 · 辽": "Abaoji united the eight tribes, built cities, created a script and ruled pasture and farmland through northern and southern administrations. All the northern steppe belonged to it: steppe and field under one dynasty for the first time.", "西辽": "The Khitan state founded by Yelü Dashi, with its capital at Quz Ordu. At Qatwan in 1141 it destroyed the Seljuk sultan's army and dominated Transoxiana, using Chinese and Khitan scripts together.", "女真 · 金": "Wanyan Aguda rose against Liao, destroyed it in ten years and then Northern Song. The steppe tribes were held through loose rule, and a trench line was dug against the Mongols. Zhongdu fell in 1215 and the court moved south to Kaifeng.", "大蒙古国": "In 1206 Temüjin was proclaimed Genghis Khan at the source of the Onon. In fifty years of campaigning from the Pacific to the Black Sea, the steppe tribes were for the first time all organised into one decimal system of thousands.", "元": "Kublai made Dadu his capital. The northern desert became Lingbei province, steppe and China under one dynasty, with relay posts running from Dadu to Karakorum.", "金帐汗国": "The ulus of Jochi's descendants, with its capital at Sarai. Turkic was the court language; it controlled the steppe trade for two centuries and in the fifteenth century split into Kazan, Crimea, Astrakhan and others.", "察合台汗国": "The ulus of Transoxiana and Semirechye, split into eastern and western halves in the fourteenth century. Timur came out of its western Turkicised Mongol nobility.", "伊儿汗国": "Founded by Hulagu's western campaign, with its capital at Tabriz. Baghdad fell in 1258 and the Abbasid caliphate ended. After Öljaitü it became steadily Turkic and Islamic.", "花剌子模": "A Turkic dynasty on the lower Oxus, at its height under Muhammad II running from Persia to Transoxiana. The Mongol invasion of 1219 finished it in two years.", "帖木儿帝国": "With Samarkand as capital, Timur styled himself güregen — son-in-law of Genghis' house. At Ankara in 1402 he took the Ottoman sultan prisoner; in 1405 he died on the road to China.", "塞尔柱": "The Seljuk family of the Oghuz entered Persia and in 1055 took the title sultan in Baghdad. After Manzikert in 1071 Anatolia began to turn Turkic.", "奥斯曼": "A small beylik in north-west Anatolia that took Constantinople in 1453 and claimed to succeed Rome. Steppe tradition and a Mediterranean empire met here.", "明": "The Hongwu campaigns drove the Yuan back beyond the desert. Walls and the nine frontier commands followed, and steppe and China returned to a standoff.", "乌古斯叶护国": "An Oghuz tribal union on the lower Syr Darya and the northern Aral, living by horses and transit trade. The Seljuks and Ottomans both came from it; in the mid-eleventh century it broke up between the Kipchaks and the Kara-Khanids.", "克里米亚汗国": "Founded on the northern Black Sea by the Giray family of Genghis' line, independent from 1441 with its capital at Bakhchisarai. Known for slave raids on Moscow and Poland, annexed by Russia in 1783. Shown here from the break-up of the Golden Horde.", "诺盖汗国": "A pastoral confederation between the Volga and the Urals, from the Manghit tribe of the Golden Horde. No fixed capital — tents and herds were the state; squeezed apart by the Kalmyks and Kazakhs in the seventeenth century.", "阿斯特拉罕汗国": "A customs state where the Volga meets the Caspian, independent after the Golden Horde broke up. Ivan IV took the city in 1556 and the whole Volga route passed to Russia.", "西伯利亚汗国": "A small Tatar state between the Tobol and the Irtysh, living on the fur tax. Yermak crossed the Urals and took its capital in 1582; the last khan Kuchum was killed in 1598, opening the Russian advance east.", "塔塔儿部": "A strong tribe north of Lake Buir (Hulun), six clans with separate pastures, hereditary enemies of the Keraits and Mongols. The Jin used them to manage the steppe; Temüjin absorbed them in 1202, and their name travelled west to label the whole Mongol army.", "蔑儿乞部": "A strong tribe on the lower Selenga and Orkhon, in three branches. Bound to the Borjigin by generations of bride-stealing and feud; Temüjin broke them in 1204 and the remnant fled to the Naimans and Kipchaks.", "汪古部": "A Turkic-speaking people north of the Yin Shan around the Daqing mountains, guarding the Jin trench against the Mongols. They later joined Temüjin and intermarried with his family; under the Yuan they were known as the sons-in-law tribe.", "基马克汗国": "A forest-steppe union on the middle and lower Irtysh, west of the Khazars and south of the Oghuz, living on furs and the steppe road. Swallowed by the Kipchak tribes in the early eleventh century and lost in their name.", "乃蛮": "A Mongolic people between the Altai and the Khangai, relatively literate and using the Uyghur script. Broken by Temüjin in 1204; Tayang Khan died and the people were folded into the Mongol nation.", "克烈": "A strong tribe on the Orkhon and Tuul. Ong Khan was once Temüjin's sworn father; absorbed in 1203. The old lands of Ongud, Naiman and Kereit formed the core of the Mongol homeland.", "蒙古诸部": "The Borjigin, Taichiud, Jadaran and others between the Onon and the Kherlen, each contending for primacy. After the kurultai of 1206 these names ceased to exist as political units.", "西夏": "Founded by the Tuoba Tanguts, capital at Zhongxing (Yinchuan), with its own script and control of the Hexi corridor. It balanced Song, Liao and Jin for nearly two centuries and was destroyed by the Mongols in 1227.", "唐": "Destroyed the eastern Turks in 630 and the western in 657; the steppe hailed its emperor as Heavenly Qaghan. The Four Garrisons of Anxi and the Beiting protectorate pushed the line into Central Asia, and only after Talas did Tang withdraw from Transoxiana.", "宋": "Northern Song bordered Liao on the Bai Gou river, never recovering the Sixteen Prefectures and buying peace with annual payments. After 1127 it moved south of the Yangtze; everything north of the Huai went to Jin.", "吐蕃": "Songtsen Gampo united the plateau and for a time pressed Tang in Longyou and held the Pamirs. After the An Lushan revolt it took Hexi; in the mid-ninth century persecution and civil war broke it up.", "阿拉伯帝国": "Moving north from Arabia in the seventh century, it destroyed Sasanian Persia in 651 and reached the Oxus and the Indus by the early eighth. After Talas in 751 Transoxiana turned steadily Islamic.", "北元 · 鞑靼": "The khanate after the Yuan court withdrew to Shangdu, still claiming the great khanate and fighting Ming over the southern desert. Pressed by the Oirats in the mid-fifteenth century; Dayan Khan later reunified the eastern Mongols.", "瓦剌": "The four Oirat tribes of the western desert. Strongest under Toghoon and Esen, who took the Ming emperor at Tumu in 1449. After Esen's death they moved west and became the later Dzungar and Dörbet tribes.", "哈萨克汗国": "Founded in Semirechye by the Jochid sultans Kerei and Janibek, taking the eastern Kipchak steppe in the sixteenth century and dividing into three hordes. From the eighteenth century it drifted into Russian protection: the steppe's pastoral order became the frontier of a settled empire.", "布哈拉汗国": "Founded by Shaybani after he destroyed the Timurids, first at Samarkand and later at Bukhara. An oasis state of irrigation, caravans and madrasas — the model of a steppe power turning sedentary; in the eighteenth century Kokand split off and the eastern border withdrew to the Zarafshan.", "布哈拉酋长国": "In 1785 the Manghit Shah Murad took the throne and took the title emir, turning the khanate into a theocratic emirate. It became a Russian protectorate in 1868; before that it was the hub of Transoxianan cotton and the slave market.", "布哈拉·保护国": "After the Russians took Samarkand in 1868, Emir Muzaffar al-Din signed: Samarkand ceded, half a million roubles paid, Russian merchants free at the customs posts. Bukhara became Russia's tariff buffer and cotton supplier.", "希瓦汗国": "A Jochid khanate on the Khwarezm oasis, capital Khiva. It lived on irrigation along the lower Oxus and the caravan road across the Ustyurt, beat off Russian expeditions in 1717 and 1839, and became a protectorate in 1873.", "希瓦·保护国": "In 1873 four Russian columns closed on Khiva: the right bank of the Oxus ceded, two million roubles paid, foreign affairs and tariffs to Russia, internal rule left to the khan. Alone of the three khanates it kept its khan until 1918.", "浩罕汗国": "Founded by the Ming tribe in the Fergana valley, capital Kokand. Independent of Bukhara from the eighteenth century, in the nineteenth it held Tashkent and the Syr Darya trade road — the last independent steppe–oasis state in Transoxiana, annexed by Russia in 1876.", "喀尔喀蒙古": "The northern left wing after Dayan Khan's partition, with the Tusheet, Setsen and Zasagt khanates side by side. Pressed by the Dzungars from the 1630s, it submitted to Qing at Dolon Nor in 1691.", "准噶尔汗国": "Founded by the Choros tribe of the four Oirats, capital at Ili. Under Galdan it raided the Khalkha and held the Tarim basin — the last steppe empire able to deal with both Qing and Russia at once; destroyed by Qing armies in 1755–1759.", "俄属草原": "After the 1822 statute on the Siberian Kirghiz, the Kazakh steppe was divided into Omsk, Semipalatinsk and other provinces, ruled by Russian officials over local sultans. Pastures were reorganised into districts and villages, tax fixed per household: the steppe acquired registers and a standing police.", "突厥斯坦总督区": "The Turkestan governorate-general was set up at Tashkent in 1867, with Kaufman as first governor. Kokand was abolished into Fergana province in 1876; Semirechye, Syr Darya, Zarafshan and Fergana became one Russian frontier, and the administrative map was redrawn by the Russian general staff.", "塔兰奇苏丹国": "In 1864 Hui and Taranchi (Uyghur peasant) risings took Huiyuan and Ningyuan and set up a sultanate that held the Ili valley for seven years. In 1871 Russian troops entered Ili \"to hold it in trust\" and the sultanate ended; it took ten years of negotiation before China recovered it in 1881.", "哲德沙尔汗国": "Yaqub Beg came from Kokand to Kashgar and in ten years took the seven cities of the south. In 1867 he styled himself khan of Yettishar, capital Kashgar, attached himself to the Ottoman sultan and received the title emir. In 1877 Qing retook the south and his son fled west; the state ended.", "清": "Entered China in 1644, took the Khalkha in 1691 and destroyed the Dzungars in 1755: steppe and China under one state for the first time.", "俄国": "Destroyed Kazan in 1552 and Astrakhan in 1556, crossed the Urals and reached the Pacific in the seventeenth century. A line of forts then fixed the southern edge of the steppe.", "中华民国": "The Qing emperor abdicated in 1912 and the republic inherited the territory. Xinjiang, Mongolia and Tibet were governed through military governors appointed from Beijing; on the southern edge of the steppe the language of administration changed from banner jasaks to provinces and counties.", "布哈拉人民共和国": "In September 1920 the Red Army broke into Bukhara and the last emir fled to eastern Bukhara; in October the Bukhara People's Soviet Republic was proclaimed — nominally independent, with railways, cotton and foreign affairs in Moscow's hands.", "花剌子模人民共和国": "In February 1920 the Khiva khanate was abolished and the Khorezm People's Soviet Republic set up; the irrigated land, cotton and Turkmen pasture of the lower Oxus were what the new state and the Turkmen cavalry actually fought over."};
+function enOf(map, k){ return (map && map[k]) || k; }
 let LANG = 'zh';
 function eraLabel(y){
   const zh = eraOf(y);
@@ -4571,6 +4608,37 @@ kk:{ title:'Тәңір · дала атласы', h1:'ТӘҢІР', sub:'Tengri �
         {h:'Хандықтар', y:1503, p:'Алтын Орда баяу әрі терең ыдырады: Қазан, Қырым, Астрахань, Сібір, Қазақ хандығы, Бұхара, Хиуа, Қоқан — ондаған мұрагер, әрқайсысының өз теңгесі мен өз шежіресі.'},
         {h:'Қорытынды', y:1696, p:'XV ғасырдан кейін есеп басқаша жүргізілді: «қай өзенге дейін кімнің жайылымы» емес, «қай болыстың қай уезі». Киіз үй жойылған жоқ — оны басқа есеп кітабына жазды. Карта 1885 жылы бітеді: аттар бөтендікі, шөп — өзінікі.'} ],
   note:'Кіріспенің толық мәтіні — қытай нұсқасында (中 түймесі).'
+ },
+ en:{ title:'Tengri · A Steppe Atlas', h1:'TENGRI', sub:'Tengri · a steppe atlas',
+  c1:'THE STEPPE', c3:'Patches show power, not borders',
+  q:'Search: state · person · event', lgcap:'Language families · click to filter',
+  fgcap:'Trails of people · by language family', chron:'CHRONICLE',
+  g:'Timeline', f:'Genealogy', c:'Comparison', e:'Variants', p:'People',
+  route:'Silk · Wall', mod:'Modern cities', btl:'Battles',
+  hint:'← → year · space to play · click a patch for notes',
+  pfto:'Open the preface ▾', pftc:'Close ▴',
+  abtn:'Legend · sources ▸',
+  ghdG:'States in being · 700 BC — 1885', gexp:'CSV ↧', ghdA:'LEGEND · SOURCES',
+  ghdC:'THREE COLUMNS · CHINA / STEPPE / WEST', ghdE:'VARIANTS · one event, several words',
+  ghdP:'PEOPLE · two shores of one age', ghdF:'GENEALOGY · language branches',
+  sig:'Tengri · a steppe atlas  |  Natural Earth  |  compiled from Chinese and Persian sources',
+  chips:['Treaties','Revolts','Grain roads','Fields','Caravans','Grain depots'],
+  grp:{xiongnu:'Xiongnu',turkic:'Turkic',mongolic:'Mongolic',tungusic:'Tungusic',
+       uralic:'Uralic',iranic:'Iranian',germanic:'Germanic',settled:'Settled empires'},
+  qz:'Quiz', jr:'Routes', mu:'♪ Sound', ps:'Passes', plink:'PASSES · TEN KEYS TO THE STEPPE ▸',
+  pf:[
+   "From the Black Sea to the Khingan lies a land without walls: long winters, little rain, short grass. Two hundred and fifty to five hundred millimetres a year — enough for sheep and horses, not enough for grain. Those who live here do not plough; they drive their herds after water and grass, and when they go far they pitch the yurt, a felt tent with a smoke ring at the top.",
+   "Persians called this land Turan, as against Iran; modern scholars call it the Eurasian steppe, or Inner Asia. Every name came from outside. Inside, people knew grass, water, herds, and whoever could give orders — not maps. There are no lasting capitals here, only courts that move with the season; no drawn borders, only drove roads, tribute, and the reach of hooves. The coloured patches were filled in afterwards: one wind and they are redrawn.",
+   "Turks and Mongols called the sky above them Tengri, and said the khagan's authority was granted from there. The names of steppe states changed dozens of times; the sky did not. This book takes its name from it.",
+   "The grey dotted empires — Han, Tang, Song, Tibet, the Arabs, Qing, Russia — are only a ruler laid across the map, to show where the steppe ran up against something. On the left are the trails of people: Modu, Yelü Dashi, Bumin, Kul Tigin, Attila, Batu, Genghis Khan, Esen, Shaybani, Galdan, Timur. Click a name and the year moves to their decades.",
+   "The olive band across the map is the Eurasian steppe belt: 250–500 mm of rain, no good for ploughing, good for pasture. Every khanate grew on that band; when the band broke, the empire broke with it."
+  ],
+  pfh:[ {"h": "Xiongnu", "y": -209, "p": "Winter comes earlier than the chronicle. In September the grass yellows and snow stops the sheep from digging through; people move south for water. The Chinese called that line a \"pass\" and those who crossed it \"bandits\". From the Yin Shan northward what you see is not a line but a slope you can ride down."},
+        {"h": "Turks", "y": 552, "p": "In 552 Bumin sent a proposal of marriage to the Rouran and was told: \"You are my smith.\" He killed the envoy and rode against them — that was how the khaganate began. The Turks were the first steppe people to leave inscriptions in their own tongue: on the Orkhon their own word about themselves."},
+        {"h": "Mongols", "y": 1206, "p": "Between 1189 and 1206 Temüjin did one simple thing: clans scattered across dozens of tribes he renumbered into tens, hundreds and thousands. An army came out of the count, and an empire out of the army. It also fell apart faster than any other: people can be counted, but they cannot be divided."},
+        {"h": "Khanates", "y": 1503, "p": "The Golden Horde came apart slowly and thoroughly: Kazan, Crimea, Astrakhan, Sibir, the Kazakh khanate, Bukhara, Khiva, Kokand — a dozen heirs, each with its own coinage and its own genealogy."},
+        {"h": "Conclusion", "y": 1696, "p": "After the fifteenth century the counting changed: not \"whose pasture up to which river\" but \"which district belongs to which county\". The yurt was not abolished — it was entered in a different ledger. The map ends in 1885: the names on it are foreign, the grass is its own."} ],
+  note:'Place names follow English scholarly usage; the Chinese text remains the authority.'
  }
 };
 
@@ -4581,6 +4649,7 @@ const ZH_PREF = prefEl.innerHTML;
 function mapLabel(pol){
   const l = window.__LANG || 'zh';
   if(l === 'zh') return pol.name;
+  if(l === 'en') return enOf(EN_NAMES, pol.name);
   const nm = window.__PNM && window.__PNM[pol.name];
   if(nm) return nm[l === 'ru' ? 0 : l === 'uz' ? 1 : 2];
   return latinOf(pol);
@@ -4635,6 +4704,30 @@ function applyLang(){
   set('#apanel .ghd b', d.ghdA); set('#cpanel .ghd b', d.ghdC);
   set('#epanel .ghd b', d.ghdE); set('#ppanel .ghd b', d.ghdP); set('#fpanel .ghd b', d.ghdF);
   const q = document.getElementById('q'); if(q) q.placeholder = d.q;
+  if(LANG === 'en'){
+    const setE=(sel,tx)=>{ const el=document.querySelector(sel); if(el && tx) el.textContent = tx; };
+    const gb = document.querySelector('#guide .gh'); if(gb) gb.textContent = 'TENGRI · HOW TO READ';
+    const gr = document.querySelectorAll('#guide .grow');
+    const GT = [['Drag the axis','The slider at the bottom runs from 700 BC to 1925; the season changes with it, spring through to deep winter.'],
+                ['Click a patch','Coloured areas are rough spheres of power — click one for its dates, capital and a short note.'],
+                ['Four letters','Switch 中 / Рус / Oʻzb / Қаз / EN at the top right; mountains, cities and events follow.'],
+                ['Sound and sight','♪ opens the music, ⤓ saves the map as an image, ⟲ resets the view.']];
+    gr.forEach((r,i)=>{ const b=r.querySelector('b'), sp=r.querySelector('span');
+      if(b) b.textContent = GT[i][0]; if(sp) sp.textContent = GT[i][1]; });
+    const gc = document.getElementById('gclose'); if(gc) gc.textContent = 'OPEN';
+    const gn = document.querySelector('#guide .gnote'); if(gn) gn.textContent = 'Shown once only';
+    setE('#quizBtn', d.qz); setE('#jrnBtn', d.jr); setE('#passBtn', d.ps);
+    setE('#plink', d.plink);
+    setE('#npanel .ghd b', 'PASSES · KEYS OF THE STEPPE AND THE SILK ROAD');
+    setE('#gpanel .ghd b', d.ghdG);
+    const mb = document.getElementById('musBtn'); if(mb) mb.title = 'Background music · steppe long song';
+    if(mb) mb.textContent = '♪';
+    const jm = document.querySelector('#jmenu .jhd'); if(jm) jm.textContent = 'ROUTES';
+  }
+  { const cb = document.getElementById('cnoteBase');
+    if(cb){ if(!cb.dataset.zh) cb.dataset.zh = cb.textContent;
+      cb.textContent = (LANG==='en' && cb.dataset.en) ? cb.dataset.en : cb.dataset.zh; } }
+  { const mb2 = document.getElementById('musBtn'); if(mb2 && LANG!=='en') mb2.textContent = '♪ 乐'; }
   const bt = {gBtn:d.g,fBtn:d.f,cBtn:d.c,eBtn:d.e,pBtn:d.p,routeBtn:d.route,modBtn:d.mod,btlBtn:d.btl};
   Object.keys(bt).forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent = bt[id]; });
   const lg = document.getElementById('legend');
@@ -4645,6 +4738,12 @@ function applyLang(){
   const pfT = document.getElementById('pfToggle');
   if(pfT){ const open = prefEl.parentNode.classList.contains('open');
     pfT.textContent = open ? d.pftc : d.pfto; }
+  try{
+    document.querySelectorAll('#chronicle .chr').forEach(h=>{
+      const sp = h.querySelector('span'); if(sp) sp.textContent = cenLab(+h.dataset.grp); });
+    document.querySelectorAll('#chronicle .ev').forEach(b=>{
+      const y = b.querySelector('.y'); if(y && b.dataset.y) y.textContent = fmt(+b.dataset.y); });
+  }catch(err){}
   if(typeof eraName!=='undefined' && eraName){ eraName.textContent = eraLabel(year); }
   if(typeof eraText!=='undefined' && eraText){ eraText.textContent = eraLabel(year); }
   renderPref();
@@ -4652,7 +4751,16 @@ function applyLang(){
     const el = gGaea && gGaea.children[i]; if(el) el.textContent = geoName(g[0]); }); }catch(err){}
   try{ if(typeof drawCities==='function') drawCities(); }catch(err){}
   try{ if(typeof BATTLES!=='undefined') BATTLES.forEach(b=>{ if(b._tx) b._tx.textContent = bnLabel(b.s || b.n); }); }catch(err){}
+  try{
+    const rE = {'丝 路':'S I L K   R O A D','明长城':'M I N G   W A L L'};
+    document.querySelectorAll('#map .rlabel').forEach(e=>{
+      const z = e.dataset.zh; if(!z) return;
+      e.textContent = (LANG==='en' && rE[z]) ? rE[z] : z; });
+    const sb = document.querySelector('#map .slabel[data-zh]');
+    if(sb) sb.textContent = LANG==='en' ? 'E U R A S I A N   S T E P P E' : sb.dataset.zh;
+  }catch(err){}
   try{ if(typeof FIGURES!=='undefined') FIGURES.forEach(f=>{
+    if(f._tx) f._tx.textContent = figNom(f.name);
     if(!f._chip) return;
     const nm = figNom(f.name);
     const tn = f._chip.lastChild;
@@ -4664,7 +4772,8 @@ function applyLang(){
     const SH = {'-700':0,'-209':0,'552':0,'1206':0,'1885':0};
     const TS = { ru:{'-700':'Скифы','-209':'Хунну','552':'Тюрки','1206':'Монголы','1885':'Империи'},
                  uz:{'-700':'Skiflar','-209':'Xunlar','552':'Turklar','1206':'Moʻgʻul','1885':'Imperiyalar'},
-                 kk:{'-700':'Сақтар','-209':'Ғұндар','552':'Түріктер','1206':'Моңғол','1885':'Империялар'} };
+                 kk:{'-700':'Сақтар','-209':'Ғұндар','552':'Түріктер','1206':'Моңғол','1885':'Империялар'},
+                 en:{'-700':'Saka','-209':'Xiongnu','552':'Turks','1206':'Mongol','1885':'Empires'} };
     ERAS.forEach((e,i)=>{ const el = TICK_EL[i]; if(!el) return;
       if(LANG==='zh'){ el.textContent = TICK_LABEL.has(e[0]) ? e[1] : ''; }
       else { const k = ''+e[0]; el.textContent = (k in SH) ? ((TS[LANG]||{})[k] || eraLabel(e[0])) : ''; } }); } }catch(err){}
@@ -4793,7 +4902,8 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     zh:{k:'识 图', q:'公元 {y} 年，草原上这个政权是——', ok:'答对了。', no:'不对，应是「{n}」。', done:'五题做完，得 {s} 分。', again:'再来一局'},
     ru:{k:'УЗНАЙ', q:'В {y} г. эта держава в степи —', ok:'Верно.', no:'Нет, это «{n}».', done:'Пять вопросов, {s} очк. Ещё раз?', again:'Ещё раз'},
     uz:{k:'TOP', q:'{y}-yilda dashtdagi bu davlat —', ok:'Toʻgʻri.', no:'Yoʻq, «{n}».', done:'Besh savol, {s} ball.', again:'Yana'},
-    kk:{k:'ТАНЫ', q:'{y} ж. даладағы бұл мемлекет —', ok:'Дұрыс.', no:'Жоқ, «{n}».', done:'Бес сұрақ, {s} ұпай.', again:'Қайта'}
+    kk:{k:'ТАНЫ', q:'{y} ж. даладағы бұл мемлекет —', ok:'Дұрыс.', no:'Жоқ, «{n}».', done:'Бес сұрақ, {s} ұпай.', again:'Қайта'},
+    en:{k:'QUIZ', q:'In {y}, the power in the steppe here is —', ok:'Right.', no:'No — it is “{n}”.', done:'Five questions, {s} points.', again:'Again'}
   };
   const T = TT[LN()] || TT.zh;
 
@@ -4897,15 +5007,18 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
 
   JOURNEYS.forEach(r=>{
     const b = document.createElement('button');
-    b.innerHTML = r.name + '<small>' + r.nodes.length + ' 站 · ' + fmt(r.nodes[0][3]) + '—' + fmt(r.nodes[r.nodes.length-1][3]) + '</small>';
+    const ejr = (L()==='en' && window.EN_JR[r.id]) ? window.EN_JR[r.id] : null;
+    const stW = L()==='en' ? ' stops' : ' 站';
+    b.innerHTML = (ejr ? ejr[0] : r.name) + '<small>' + r.nodes.length + stW + ' · ' + fmt(r.nodes[0][3]) + '—' + fmt(r.nodes[r.nodes.length-1][3]) + '</small>';
     b.onclick = ()=>{ open(r); };
     listEl.appendChild(b);
   });
 
   function open(r){
     cur = r; idx = 0; menu.classList.remove('on'); box.classList.add('on');
-    document.getElementById('jName').textContent = (L()==='ru' && r.nameRu) ? r.nameRu : r.name;
-    document.getElementById('jDesc').textContent = r.desc;
+    const ej = (L()==='en' && window.EN_JR[r.id]) ? window.EN_JR[r.id] : null;
+    document.getElementById('jName').textContent = ej ? ej[0] : ((L()==='ru' && r.nameRu) ? r.nameRu : r.name);
+    document.getElementById('jDesc').textContent = ej ? ej[1] : r.desc;
     const pg = document.getElementById('jProg'); pg.innerHTML = '';
     r.nodes.forEach(()=>pg.appendChild(document.createElement('i')));
     jump(0);
@@ -4913,7 +5026,7 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
   function jump(i){
     idx = Math.max(0, Math.min(cur.nodes.length-1, i));
     const n = cur.nodes[idx];
-    document.getElementById('jStop').textContent = n[0];
+    document.getElementById('jStop').textContent = (L()==='en') ? enOf(EN_STATION, n[0]) : n[0];
     document.getElementById('jYear').textContent = fmt(n[3]);
     document.getElementById('jPrev').disabled = idx === 0;
     document.getElementById('jNext').disabled = idx === cur.nodes.length-1;
@@ -4931,7 +5044,7 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
       t.setAttribute('x',q[0]); t.setAttribute('y',q[1]-9);
       t.setAttribute('text-anchor','middle');
       t.setAttribute('style','font-family:var(--serif);font-size:9px;fill:#6f4529;letter-spacing:.1em;paint-order:stroke;stroke:#f6f1e4;stroke-width:2.4px');
-      t.textContent = n[0];
+      t.textContent = (L()==='en') ? enOf(EN_STATION, n[0]) : n[0];
       g.appendChild(c); g.appendChild(t); svg.appendChild(g);
     }catch(e){}
   }
