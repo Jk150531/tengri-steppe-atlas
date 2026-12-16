@@ -552,6 +552,27 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .jrn .jprog{display:flex;gap:2px;margin-top:9px}
 .jrn .jprog i{height:3px;flex:1;background:rgba(42,40,34,.16);border-radius:1px}
 .jrn .jprog i.on{background:#8a5a3c}
+
+/* ===== 传统蒙古文 ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ ===== */
+@font-face{
+  font-family:'Bichig';
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(https://sf3-scmcdn-cn.feishucdn.com/obj/feishu-static/lark-miaoda-fonts/fonts/noto-sans-mongolian/382d225001b4.woff2) format('woff2');
+  unicode-range:U+1800-18AF,U+200C-200D,U+202F,U+11660-1167F;
+}
+body.bichig .bi{font-family:'Bichig','Mongolian Baiti','Noto Serif SC',serif!important;font-weight:400}
+body.bichig .bi{font-size:1em;letter-spacing:.3px;line-height:1.08}
+body.bichig .hint,body.bichig .controls .hint{white-space:nowrap;overflow:hidden;text-overflow:clip}
+body.bichig .brand h1.bi{font-size:28px!important}
+body.bichig #aisde,body.bichig #aside{line-height:1.7}
+body.bichig .brand h1.bi{font-size:27px;line-height:1.15;letter-spacing:0}
+body.bichig #cardT.bi{font-size:23px;line-height:1.35}
+body.bichig .ghd b.bi{font-size:15px;line-height:1.4}
+body.bichig #narrT.bi{font-size:19px;line-height:1.4}
+body.bichig .cap.bi{line-height:1.5}
+body.bichig .gn.bi{font-size:11.5px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -4328,6 +4349,20 @@ function renderPref(){
   bindPfh();
 }
 
+/* ===== 首次加载时把中文原文收进 T.zh，切回中文可完整还原 ===== */
+function captureZh(){
+  if(window.__ZH_OK) return; window.__ZH_OK = 1;
+  const g = sel => document.querySelector(sel);
+  const t = {};
+  const map = { h1:'.brand h1', sub:'.brand span', c1:'.corner .cn', c3:'.corner .en2',
+    lgcap:'#legend .cap', fgcap:'#figs .cap2', chron:'#chronicle h3', hint:'.controls .hint',
+    abtn:'#aBtn', sig:'.sig', ghdG:'#gpanel .ghd b', gexp:'#gExp', ghdA:'#apanel .ghd b',
+    ghdC:'#cpanel .ghd b', ghdE:'#epanel .ghd b', ghdP:'#ppanel .ghd b', ghdF:'#fpanel .ghd b' };
+  for(const k in map){ const el = g(map[k]); if(el) t[k] = el.textContent; }
+  const qq = document.getElementById('q'); if(qq) t.q = qq.placeholder;
+  t.title = document.title;
+  if(!T.zh || !T.zh.h1) T.zh = Object.assign({}, T.zh, t);
+}
 function applyLang(){
   const d = T[LANG];
   document.documentElement.lang = LANG==='zh' ? 'zh-CN' : LANG;
@@ -4459,6 +4494,77 @@ function applyLang(){
 }
 
 const MN_AW = '<h4>〇 · ХӨГЖМИЙН ЭХ СУРВАЛЖ</h4><p>Монгол уртын дуу «Zuun Langiin Joroo Luus» (Wikimedia Commons, CC0) болон товшуур／домбыра хөгжим «Paidang Sabardang» (ojutan бичлэг, CC BY 3.0)-ыг засварлан нийлүүлсэн, нэг эргэлт гурван хагас минут орчим. Тоглоомын эх хөгжим нь зохиогчийн эрхтэй тул авалгүй, зөвхөн чөлөөтэй ашиглаж болох ардын бичлэг хэрэглэв. Баруун доод «♪ Дуу» товчоор асааж унтраана.</p><h4>一 · ПРОЕКЦ БА СУУРЬ ЗУРАГ</h4><p>Проекц нь Ламбертын азимут тэнцүү талбайн (LAEA), төв нь зүүн уртраг 78°, хойд өргөрөг 51° — талын яг гол. Тэнцүү талбайн проекц талбайг хадгалж, хэлбэрийг хадгалдаггүй тул зах руугаа ойртох тусам дүрс нь хазайна; энэ бол санаатай сонголт. Хэмжээ нь бодит километрээр, зүүн дээд буланд хэмжүүр байна. Газар, тэнгис, нуур, гол мөрний хэлбэр нь Natural Earth ба нээлттэй DEM өгөгдлөөс авсан; рельефийн гэрэлтүүлэг нь DEM-ээс шууд тооцоолсон.</p><h4>二 · ТОЛБОНЫ УТГА</h4><p>Толбо бүр нь мал бэлчээр ба нөлөөний хүрээний ойролцоо хэмжээг илэрхийлнэ — хил хязгаар биш. Саарал тасархай дүүргэлттэй Хань, Тан, Сүн, Төвд, Араб, Хятан зэрэг нь талтай зэрэгцэн оршиж байсан суурин улс; талын улс өнгөөр ялгагдана. Нэгэн цагт нэгдсэн эзэнт улс нэг өнгөтэй, хуваагдсан үед хүч тус бүрээр өнгөлнө.</p><h4>三 · ОН САРЫН АВЧ ЛАВЛАХ</h4><p>Эрх мэдлийн эхлэл, төгсгөлийг нийтлэг түүхэн он дараалалаар авна: хаан өргөмжлөх, улс байгуулах, өргөмжлөл хүртэх, эсвэл хот, нутаг эзлэх үе. Хил нь жил бүр өөрчлөгддөггүй тул хоёр он хооронд шугаман шилжинэ; тиймээс завсрын онд харагдах толбо нь тэр жилийн бодит байдал биш, хоёр тэмдэглэлийн хоорондын шилжилт юм. Доод цагийн тэнхлэгийг чирэхэд энэ шилжилт тасралтгүй явагдана.</p><h4>四 · САЛААН ТАЛБАР</h4><p>Хүннү нарын хэлний бүлэг, Хүннү нар баруун тийш нүүсэн Хойд Хүннү мөн эсэх, Авар нар Жужан мөн эсэх, Төмөрийн улсын дараах залгамж, Тамерланы цэргийн тоо зэрэг асуудалд эрдэмтэд санал зөрдөг. Энэ атлас нэг хувилбарыг сонгож, хажууд нь өөр үзлийг тайлбарт тэмдэглэв; санал зөрсөн газрыг «Салаан талбар» хуудсанд хоёр талын үгээр зэрэгцүүлэн үзүүлэв.</p><h4>五 · ЭХ СУРВАЛЖ</h4><p>Улс, хүн, үйл явдлын он дараалал нь Хятадын түүхийн албан ёсны бичгүүд (Ши жи, Хань шу, Жин шу, Тан шу, Сүн шу гэх мэт), Персийн эх сурвалж (Рашид ад-Дины «Жами ат-таварих», Жувейний «Тарих-и жаһангушай»), Византын тэмдэглэл (Приск, Менандр Протиктор, Константин Багрянородный), ба орчин үеийн судалгаа (Golden, Sinor, Барфилд, Ди Космо) дээр тулгуурласан. Ном бүрийн нэрийг зохиогчийн эх хэлээр бичсэн; дэлгэрэнгүйг тухайн картын доод мөрөөс үзнэ үү.</p>';
+
+/* ===== 西里尔蒙古文 → 传统蒙古文（ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ）===== */
+const BICH_MAP = {
+ 'а':'ᠠ','б':'ᠪ','в':'ᠸ','г':'ᠭ','д':'ᠳ','е':'ᠶᠡ','ё':'ᠶᠣ','ж':'ᠵ','з':'ᠵ','и':'ᠢ','й':'ᠢ',
+ 'к':'ᠺ','л':'ᠯ','м':'ᠮ','н':'ᠨ','о':'ᠣ','ө':'ᠥ','п':'ᠫ','р':'ᠷ','с':'ᠰ','т':'ᠲ','у':'ᠤ','ү':'ᠦ',
+ 'ф':'ᠹ','х':'ᠬ','ц':'ᠴ','ч':'ᠴ','ш':'ᠱ','щ':'ᠱ','ъ':'','ы':'ᠢ','ь':'ᠢ','э':'ᠡ','ю':'ᠶᠤ','я':'ᠶᠠ'
+};
+const CYR_RE = /[А-Яа-яЁёӨөҮү]/;
+function bich(str){
+  let out = '';
+  str = String(str).replace(/[Нн][Гг]/g, 'ᠩᠭ').replace(/[Нн][Хх]/g, 'ᠩᠬ').replace(/[Нн][Кк]/g, 'ᠩᠺ');
+  for(const ch of str){
+    const lo = ch.toLowerCase();
+    const m = BICH_MAP[lo];
+    if(m === undefined){ out += ch; continue; }
+    out += m;
+  }
+  return out;
+}
+const BI_ORIG = new WeakMap();
+let biBusy = false;
+function biSkip(el){
+  if(!el || !el.nodeName) return true;
+  const n = el.nodeName;
+  return n === 'SCRIPT' || n === 'STYLE' || n === 'NOSCRIPT';
+}
+function biConvert(node){
+  const v = node.nodeValue;
+  if(!v || !CYR_RE.test(v)) return;
+  const src = BI_ORIG.has(node) ? BI_ORIG.get(node) : v;
+  BI_ORIG.set(node, src);
+  const out = bich(src);
+  if(out !== v) node.nodeValue = out;
+  const pe = node.parentElement;
+  if(pe && !pe.classList.contains('bi')) pe.classList.add('bi');
+}
+function bichify(root){
+  if(!root || biSkip(root)) return;
+  if(root.nodeType === 3){ biConvert(root); return; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  let n; const list = [];
+  while(n = w.nextNode()){ if(!biSkip(n.parentElement) && CYR_RE.test(n.nodeValue || '')) list.push(n); }
+  list.forEach(biConvert);
+}
+function unbichify(root){
+  if(!root || biSkip(root)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  let n;
+  while(n = w.nextNode()){
+    if(BI_ORIG.has(n)){
+      const v = BI_ORIG.get(n);
+      if(n.nodeValue !== v) n.nodeValue = v;
+    }
+    const pe = n.parentElement; if(pe) pe.classList.remove('bi');
+  }
+}
+function applyScript(){
+  const on = (window.__LANG || 'zh') === 'mn';
+  if(on){ document.body.classList.add('bichig'); bichify(document.body); }
+  else { document.body.classList.remove('bichig'); unbichify(document.body); }
+}
+new MutationObserver(muts=>{
+  if(!document.body.classList.contains('bichig') || biBusy) return;
+  biBusy = true;
+  try {
+    muts.forEach(m=>{
+      if(m.type === 'characterData'){ biConvert(m.target); }
+      else m.addedNodes.forEach(n=>bichify(n));
+    });
+  } finally { biBusy = false; }
+}).observe(document.body, {childList:true, subtree:true, characterData:true});
 function localizeChrome(){
   const L = window.__LANG || 'zh';
   const pick = o => (o[L] != null ? o[L] : o.zh);
@@ -4526,8 +4632,11 @@ document.getElementById('langs').addEventListener('click', function(e){
   this.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   applyLang();
   localizeChrome();
+  applyScript();
 });
+captureZh();
 localizeChrome();
+applyScript();
 
 document.querySelectorAll('.pfh[data-y]').forEach(h=>{
   h.onclick = ()=>{
