@@ -2046,6 +2046,8 @@ gTer.appendChild(gTreaty);
 /* ========== 城头旗色 · 谁在守这座城 ========== */
 const CITY_NOW = { '伊犁':'伊宁','塔尔巴哈台':'塔城','乌鲁木齐':'乌鲁木齐','吐鲁番':'吐鲁番','喀什噶尔':'喀什','叶尔羌':'莎车',
   '和田':'和田','阿克苏':'阿克苏','库车':'库车','哈密':'哈密','巴里坤':'巴里坤','古城':'奇台','肃州':'酒泉','甘州':'张掖','兰州':'兰州','西安':'西安' };
+const CITY_NOW_X = { '伊宁':'Yining','塔城':'Tacheng','乌鲁木齐':'Urumqi','吐鲁番':'Turfan','喀什':'Kashgar','莎车':'Yarkand',
+  '和田':'Khotan','阿克苏':'Aksu','库车':'Kucha','哈密':'Hami','巴里坤':'Barkol','奇台':'Qitai','酒泉':'Jiuquan','张掖':'Zhangye','兰州':'Lanzhou','西安':"Xi'an" };
 const CITYC = { qing:'#7d7666', rus:'#5b4360', yet:'#b8622f', rev:'#8a5a3c', tar:'#b8622f', ming:'#9a8f78', oyrat:'#4a7392', yarkand:'#c49a35', roc:'#8a6f5e' };
 const CITIES = [
   { n:'伊犁', at:[81.0,43.95], dy:-8.5, segs:[[1635,1759,'oyrat'],[1759,1864,'qing'],[1864,1871,'tar'],[1871,1881,'rus'],[1881,1912,'qing'],[1912,1927,'roc']] },
@@ -2819,11 +2821,13 @@ BATTLES.forEach(b=>{
 function cardBattle(b){
   window.__LC = { fn: cardBattle, arg: b.btl || b };
   const _lg = window.__LANG || 'zh';
-  const _k = _lg==='zh' ? '战役' : (_lg==='ru' ? 'битва' : (_lg==='uz' ? 'jang' : 'шайқас'));
+  const _k = ({ zh:'战役', ru:'битва', uz:'jang', kk:'шайқас', en:'battle', mn:'тулаан' })[_lg] || '战役';
   document.getElementById('cardK').textContent = `${fmtL(b.y)}　·　${_k}`;
   document.getElementById('cardT').textContent = bnLabel(b.n);
   const _dd = bdLabel(b.n);
-  document.getElementById('cardS').textContent = _dd ? (_lg==='ru'?'кратко':(_lg==='uz'?'qisqacha':(_lg==='kk'?'қысқаша':'товч')) ) : (_lg==='mn'?'тулааны товч':(_lg==='zh'?'战事纪要':'brief'));
+  document.getElementById('cardS').textContent = _dd
+    ? ({ zh:'战事纪要', ru:'кратко', uz:'qisqacha', kk:'қысқаша', en:'brief', mn:'тулааны товч' })[_lg] || '战事纪要'
+    : ({ zh:'战事纪要', ru:'кратко', uz:'qisqacha', kk:'қысқаша', en:'brief', mn:'тулгам' })[_lg] || '战事纪要';
   document.getElementById('cardP').textContent = (_dd ? _dd + '\n\n' : '') + b.d;
   document.getElementById('cardSrc').classList.remove('on');
   card.classList.add('on');
@@ -3142,8 +3146,23 @@ const EN_BTL = {"申河": "Indus", "希瓦": "Khiva", "列格尼察": "Legnica",
     }
   });
 })();
-function bnLabel(s){ const _l=(window.__LANG||'zh'); if(_l==='en') return EN_BTL[s] || enOf(EN_EVTS, s); if(_l==='mn') return MN_BTL[s] || MN_EVTS[s] || s; const v = btPick(window.__BTN && window.__BTN[s]); return v || s; }
-function bdLabel(s){ const _l=(window.__LANG||'zh'); if(_l==='en') return EN_EVTS[s] || null; if(_l==='mn') return (typeof MN_BTD!=='undefined' && MN_BTD[s]) || null; const v = btPick(window.__BTD && window.__BTD[s]); return v || null; }
+function btFull(s){
+  if(!s) return s;
+  if(window.__BTN && window.__BTN[s]) return s;
+  const ks = Object.keys(window.__BTN || {});
+  for(let i=0;i<ks.length;i++){ if(ks[i].indexOf(s) === 0) return ks[i]; }
+  for(let i=0;i<ks.length;i++){ if(ks[i].indexOf(s) >= 0) return ks[i]; }
+  return s;
+}
+window.__BT_L2S = {'印度河之战':'申河','希瓦之役':'希瓦','列格尼察之战':'列格尼察','野狐岭之战':'野狐岭','纳忽崖之战':'纳忽崖','丹丹坎之战':'丹丹坎','白登之围':'白登','漠北之战':'漠北','郅支城之战':'郅支城','参合陂之战':'参合陂','涅达奥河之战':'涅达奥河','沙隆之战':'沙隆','怛罗斯之战':'怛罗斯','迦勒迦河之战':'迦勒迦河','赛约河之战':'赛约河','艾因贾鲁之战':'艾因贾鲁','安卡拉之战':'安卡拉','库里科沃之战':'库里科沃','土木堡之变':'土木堡','昭莫多之战':'昭莫多'};
+function bnLabel(s){ const _l=(window.__LANG||'zh'); const f = btFull(s); const M = window.__BT_L2S || {}; const sh = M[s] || M[f] || s;
+  if(_l==='en') return EN_BTL[s] || EN_BTL[sh] || EN_BTL[f] || enOf(EN_EVTS, s) || s;
+  if(_l==='mn') return MN_BTL[s] || MN_BTL[sh] || MN_BTL[f] || MN_EVTS[s] || s;
+  const v = btPick(window.__BTN && window.__BTN[f]); return v || s; }
+function bdLabel(s){ const _l=(window.__LANG||'zh'); const f = btFull(s);
+  if(_l==='en') return EN_EVTS[s] || EN_EVTS[f] || null;
+  if(_l==='mn') return (typeof MN_BTD!=='undefined' && (MN_BTD[s] || MN_BTD[f])) || null;
+  const v = btPick(window.__BTD && window.__BTD[f]); return v || null; }
 
 function evLabel(s){
   const lg = window.__LANG || 'zh';
@@ -4098,7 +4117,7 @@ function cardPolity(pol){
   const y = Math.round(year);
   const peers = POLITIES.filter(x=>x!==pol && x.from<=y && x.to>y).sort((a,b)=>(a.from-b.from)||a.name.localeCompare(b.name)).slice(0,8);
   if(peers.length){
-    const L = { zh:'同期并存', ru:'современники', uz:'zamondoshlar', kk:'замандастар', en:'contemporaries' }[window.__LANG||'zh'] || '同期并存';
+    const L = { zh:'同期并存', ru:'современники', uz:'zamondoshlar', kk:'замандастар', en:'contemporaries', mn:'нэг цагийнхан' }[window.__LANG||'zh'] || '同期并存';
     cn.innerHTML = '<div class="cl">' + L + '</div>' + peers.map(x=>{
       const nm = (window.__LANG||'zh')==='zh' ? x.name : polNom(x.name);
       return '<b data-id="'+x.id+'">'+nm+'</b>';
@@ -4115,22 +4134,25 @@ function cardCity(c, seg){
   const l = window.__LANG || 'zh';
   const own = POLITIES.find(x=>x.id===seg[2]);
   const ownN = own ? (l==='zh' ? own.name : polNom(own.name)) : seg[2];
-  const K = { zh:'城池', ru:'город', uz:'shahar', kk:'қала' }[l] || '城池';
-  const S = { zh:'城头旗色 · 谁在守这座城', ru:'чей флаг над городом', uz:'shahar ustidagi bayroq', kk:'қала үстіндегі ту' }[l] || '城头旗色';
+  const K = { zh:'城池', ru:'город', uz:'shahar', kk:'қала', en:'city', mn:'хот' }[l] || '城池';
+  const S = { zh:'城头旗色 · 谁在守这座城', ru:'чей флаг над городом', uz:'shahar ustidagi bayroq', kk:'қала үстіндегі ту', en:'whose flag flies over this city', mn:'хотын дээрх туг' }[l] || '城头旗色';
   document.getElementById('cardK').textContent = `${fmt(seg[0])}–${fmtL(seg[1])}　·　${K}`;
   const now = CITY_NOW[c.n];
-  document.getElementById('cardT').textContent = cityName(c.n) + (now ? '（今' + now + '）' : '');
+  const NOWP = { zh:'（今', ru:' (ныне ', uz:' (hozir ', kk:' (қазір ', en:' (now ', mn:' (одоо ' };
+  const nowX = (l === 'zh') ? now : (now ? (window.CITY_NOW_X && window.CITY_NOW_X[now] || CITY_NOW_X[now] || now) : now);
+  const cn0 = cityName(c.n);
+  document.getElementById('cardT').textContent = cn0 + ((now && nowX && nowX !== cn0) ? ((NOWP[l]||' (now ') + nowX + ')') : '');
   document.getElementById('cardS').textContent = ownN + '　·　' + S;
   const lines = c.segs.map(s=>{
     const o = POLITIES.find(x=>x.id===s[2]);
     const on = (s[2]===seg[2]) ? '▶ ' : '　 ';
     return on + fmt(s[0]) + '—' + fmt(s[1]) + '　' + (o ? (l==='zh'?o.name:polNom(o.name)) : s[2]);
   }).join('\n');
-  const HOLD = { qing:{zh:'清',ru:'Цин',uz:'Sin',kk:'Цинь'}, rus:{zh:'俄',ru:'Рос.',uz:'Rus',kk:'Ресей'},
-    yet:{zh:'阿古柏',ru:'Якуб-бек',uz:'Yoqubbek',kk:'Яқуббек'}, rev:{zh:'回变',ru:'восстание',uz:'qoʻzgʻolon',kk:'көтеріліс'},
-    tar:{zh:'塔兰奇',ru:'таранчи',uz:'taranchi',kk:'тараншы'}, ming:{zh:'明',ru:'Мин',uz:'Min',kk:'Мин'},
-    oyrat:{zh:'准噶尔',ru:'Джунгары',uz:'Junǵar',kk:'Жоңғар'}, yarkand:{zh:'叶尔羌',ru:'Яркенд',uz:'Yarkent',kk:'Яркенд'},
-    roc:{zh:'民国',ru:'Республика',uz:'Respublika',kk:'Республика'} };
+  const HOLD = { qing:{zh:'清',ru:'Цин',uz:'Sin',kk:'Цинь',en:'Qing',mn:'Цин'}, rus:{zh:'俄',ru:'Рос.',uz:'Rus',kk:'Ресей',en:'Russia',mn:'Орос'},
+    yet:{zh:'阿古柏',ru:'Якуб-бек',uz:'Yoqubbek',kk:'Яқуббек',en:'Yaqub Beg',mn:'Якуб бек'}, rev:{zh:'回变',ru:'восстание',uz:'qoʻzgʻolon',kk:'көтеріліс',en:'revolt',mn:'бослого'},
+    tar:{zh:'塔兰奇',ru:'таранчи',uz:'taranchi',kk:'тараншы',en:'Taranchi',mn:'таранчи'}, ming:{zh:'明',ru:'Мин',uz:'Min',kk:'Мин',en:'Ming',mn:'Мин'},
+    oyrat:{zh:'准噶尔',ru:'Джунгары',uz:'Junǵar',kk:'Жоңғар',en:'Dzungars',mn:'Зүүнгар'}, yarkand:{zh:'叶尔羌',ru:'Яркенд',uz:'Yarkent',kk:'Яркенд',en:'Yarkand',mn:'Яркенд'},
+    roc:{zh:'民国',ru:'Республика',uz:'Respublika',kk:'Республика',en:'Republic',mn:'Бүгд Найрамдах'} };
   const HC = { qing:'#7d7666', rus:'#5b4360', yet:'#b8622f', rev:'#8a5a3c', tar:'#b8622f', ming:'#9a8f78', oyrat:'#4a7392', yarkand:'#c49a35', roc:'#8a6f5e' };
   const cardPEl = document.getElementById('cardP');
   if(c.segs && c.segs.length){
@@ -4144,7 +4166,7 @@ function cardCity(c, seg){
       rows += '<span'+(isOn?' class="cur"':'')+'>'+fmt(g[0])+'—'+fmt(g[1])+'　<b style="color:'+(HC[g[2]]||'#8a8578')+'">'+hn+'</b></span>';
     });
     cardPEl.innerHTML = '<div class="srch"><div class="cl">' +
-      ({zh:'沿 革', ru:'СМЕНА ВЛАСТИ', uz:'HUKMDORLAR', kk:'БИЛІК АУЫСУЫ'}[l]||'沿革') +
+      ({zh:'沿 革', ru:'СМЕНА ВЛАСТИ', uz:'HUKMDORLAR', kk:'БИЛІК АУЫСУЫ', en:'SUCCESSION', mn:'ЗАСАГЛАГЧДЫН СОЛИОЛДОО'}[l]||'沿革') +
       '</div><div class="srchbar">'+bars+'</div><div class="srchrows">'+rows+'</div></div>';
   } else {
     cardPEl.textContent = lines;
@@ -4158,10 +4180,10 @@ function cardCity(c, seg){
 function cardPass(pa){
   window.__LC = { fn: cardPass, arg: pa };
   const l = window.__LANG || 'zh';
-  const K = { zh:'名关', ru:'застава', uz:'darvoza', kk:'қақпа', mn:'давш' }[l] || '名关';
+  const K = { zh:'名关', ru:'застава', uz:'darvoza', kk:'қақпа', en:'pass', mn:'давш' }[l] || '名关';
   document.getElementById('cardK').textContent = `${fmtL(pa.y)}　·　${K}`;
   document.getElementById('cardT').textContent = passName(pa.n);
-  document.getElementById('cardS').textContent = { zh:'草原与丝路的锁钥', ru:'ключ степи и шёлкового пути', uz:'dasht va ipak yoʻli kaliti', kk:'дала мен Жібек жолының кілті', mn:'тал ба Торгоны замын түлхүүр' }[l] || '锁钥';
+  document.getElementById('cardS').textContent = { zh:'草原与丝路的锁钥', ru:'ключ степи и шёлкового пути', uz:'dasht va ipak yoʻli kaliti', kk:'дала мен Жібек жолының кілті', en:'key to the steppe and the Silk Road', mn:'тал ба Торгоны замын түлхүүр' }[l] || '锁钥';
   document.getElementById('cardP').textContent = pa.d;
   const cs2 = document.getElementById('cardSrc');
   cs2.textContent = '';
@@ -4173,9 +4195,11 @@ function cardPass(pa){
 function cardEvent(ev){
   window.__LC = { fn: cardEvent, arg: ev };
   const _el = window.__LANG || 'zh';
-  document.getElementById('cardK').textContent = `${fmtL(ev.y)}　·　${_el==='zh'?'纪事':(_el==='ru'?'событие':(_el==='uz'?'voqea':(_el==='kk'?'оқиға':'үйл явдал')))}`;
+  const EK = { zh:'纪事', ru:'событие', uz:'voqea', kk:'оқиға', en:'event', mn:'үйл явдал' };
+  const ES = { zh:'草原编年', ru:'степная хроника', uz:'dasht solnomasi', kk:'дала шежіресі', en:'steppe chronicle', mn:'тал нутгийн он дараалал' };
+  document.getElementById('cardK').textContent = `${fmtL(ev.y)}　·　${EK[_el] || EK.zh}`;
   document.getElementById('cardT').textContent = evLabel(ev.t);
-  document.getElementById('cardS').textContent = _el==='zh' ? '草原编年' : (_el==='ru'?'степная хроника':(_el==='uz'?'dasht solnomasi':'дала шежіресі'));
+  document.getElementById('cardS').textContent = ES[_el] || ES.zh;
   const _z = (window.__LANG==='en') ? (EN_EVD[ev.t]||'') : ((window.__LANG==='mn' && typeof MN_EVD!=='undefined') ? (MN_EVD[ev.t]||'') : '');
   document.getElementById('cardP').textContent = (window.__LANG==='zh') ? ev.d : (_z || EN_EVD[ev.t] || ev.d);
   const cs2 = document.getElementById('cardSrc');
@@ -4299,10 +4323,11 @@ FIGURES.forEach(f=>{
 function cardFigure(f){
   window.__LC = { fn: cardFigure, arg: f };
   const _fl = window.__LANG || 'zh';
-  document.getElementById('cardK').textContent = _fl==='zh' ? '人物 · 轨迹' : (_fl==='ru'?'персона · путь':(_fl==='uz'?'shaxs · yoʻl':'тұлға · жол'));
+  const FK = { zh:'人物 · 轨迹', ru:'персона · путь', uz:'shaxs · yoʻl', kk:'тұлға · жол', en:'figure · route', mn:'хүн · зам' };
+  document.getElementById('cardK').textContent = FK[_fl] || FK.zh;
   document.getElementById('cardT').textContent = figNom(f.name);
   document.getElementById('cardS').textContent = fmtL(f.from)+' — '+fmtL(f.to) +
-    (GROUPS[f.g] ? '　·　'+GROUPS[f.g].name : '');
+    (GROUPS[f.g] ? '　·　'+(typeof grpName==='function' ? grpName(f.g) : GROUPS[f.g].name) : '');
   document.getElementById('cardP').textContent = (window.__LANG==='zh') ? f.note : ((window.__LANG==='mn' && typeof MN_FIGB!=='undefined' && MN_FIGB[f.name]) ? MN_FIGB[f.name] : (EN_FIGB[f.name] || f.note));
   const fs2 = document.getElementById('cardSrc');
   let fv2 = (typeof FSRC!=='undefined') ? FSRC[f.name] : '';
