@@ -1,0 +1,10 @@
+import io, os, base64
+B = os.path.dirname(os.path.abspath(__file__))
+out = os.path.abspath(os.path.join(B, '..', '长生天.html'))
+tpl = io.open(os.path.join(B, 'template.html'), encoding='utf-8').read()
+geo = io.open(os.path.join(B, 'geo.js'), encoding='utf-8').read()
+dat = io.open(os.path.join(B, 'data.js'), encoding='utf-8').read()
+ter = base64.b64encode(io.open(os.path.join(B, 'assets', 'terrain.jpg'), 'rb').read()).decode()
+html = tpl.replace('__GEO__', geo).replace('__DATA__', dat).replace('__TERRAIN__', 'data:image/jpeg;base64,' + ter)
+io.open(out, 'w', encoding='utf-8').write(html)
+print(out, round(os.path.getsize(out)/1024), 'KB', 'terrain', round(len(ter)/1024), 'KB b64')
