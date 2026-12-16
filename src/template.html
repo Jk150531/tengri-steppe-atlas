@@ -1465,7 +1465,8 @@ function drawOrg(){
   html += '</div><div class="obft">'+pd.foot+'</div>';
   box.innerHTML = html;
   box.querySelectorAll('.obn').forEach(el=>{
-    el.onclick = function(){
+    el.onclick = function(ev){
+      if(ev) ev.stopPropagation();
       const r = pd.rows[+this.dataset.i];
       cardEvent({ y:pd.from, t:r.n, d:r.d });
     };
@@ -1507,6 +1508,7 @@ function drawRange(){
   const tx = document.createElementNS(NS,'text');
   tx.setAttribute('x',tp[0].toFixed(1)); tx.setAttribute('y',(tp[1]-2.5).toFixed(1));
   tx.setAttribute('text-anchor','middle');
+  tx.setAttribute('class','rglabel');
   tx.setAttribute('style','font-family:var(--serif);font-size:6.2px;fill:#7a5c31;letter-spacing:.4px;paint-order:stroke fill;stroke:#f7f1e2;stroke-width:2.6px;stroke-linejoin:round');
   tx.textContent = rg.label;
   gRange.appendChild(tx);
@@ -2392,6 +2394,8 @@ ERAS.forEach(e=>{
   const on = TICK_LABEL.has(e[0]);
   s.className = on ? 'tk' : 'tk minor';
   s.style.left = x+'%';
+  if(x < 4){ s.style.transform = 'translateX(0)'; s.style.textAlign = 'left'; }
+  else if(x > 96){ s.style.transform = 'translateX(-100%)'; s.style.textAlign = 'right'; }
   s.textContent = on ? e[1] : '';
   tk.appendChild(s); TICK_EL.push(s);
 });
@@ -2500,7 +2504,7 @@ function declutterLabels(){
   });
   const G = [
     ['.plabel', 0], ['.figlabel', 1], ['.evt text', 2], ['.btl text', 3],
-    ['.slabel', 4], ['.glab', 5], ['.gwlab', 6], ['.rlabel', 7]
+    ['.slabel', 4], ['.glab', 5], ['.gwlab', 6], ['.rlabel', 7], ['.rglabel', 8]
   ];
   const items = [];
   G.forEach(([sel, pri])=>{
@@ -2990,7 +2994,7 @@ function hoverPolity(ev, pol){
   const r = document.getElementById('stage').getBoundingClientRect();
   tip.style.left = (ev.clientX - r.left) + 'px';
   tip.style.top = (ev.clientY - r.top) + 'px';
-  tip.innerHTML = `${pol.name}<em>${fmt(pol.from)} — ${fmt(pol.to)}</em>`;
+  tip.innerHTML = `${polNom(pol.name)}<em>${fmt(pol.from)} — ${fmt(pol.to)}</em>`;
   tip.style.opacity = 1;
 }
 function hideTip(){ tip.style.opacity = 0; }
@@ -3269,9 +3273,8 @@ function cardPolity(pol){
   document.getElementById('cardK').textContent = grpName(pol.g);
   const pn = polNom(pol.name);
   document.getElementById('cardT').textContent = pn;
-  document.getElementById('cardS').textContent = pn === pol.name
-    ? `${pol.sub}　·　${fmtL(pol.from)} — ${fmtL(pol.to)}`
-    : `${pol.name}　·　${fmtL(pol.from)} — ${fmtL(pol.to)}`;
+  const _sub = pol.sub || pn;
+  document.getElementById('cardS').textContent = `${_sub}　·　${fmtL(pol.from)} — ${fmtL(pol.to)}`;
   const _pt = polTr(pol.name);
   { const _l = window.__LANG||'zh';
     const _z = (_l==='zh') ? pol.note : (_l==='en' ? (EN_PNOTE[pol.name]||pol.note) : (_pt || EN_PNOTE[pol.name] || pol.note));
@@ -3469,6 +3472,7 @@ svg.addEventListener('pointerup', endPtr);
 svg.addEventListener('pointercancel', endPtr);
 addEventListener('pointerup', endPtr);
 
+['zin','zout','zreset'].forEach(id=>{ const b=document.getElementById(id); if(b) b.addEventListener('click', ev=>ev.stopPropagation()); });
 document.getElementById('zin').onclick  = ()=>{ const r = svg.getBoundingClientRect(); zoomAt(1.35, r.left+r.width/2, r.top+r.height/2); };
 document.getElementById('zout').onclick = ()=>{ const r = svg.getBoundingClientRect(); zoomAt(1/1.35, r.left+r.width/2, r.top+r.height/2); };
 document.getElementById('zreset').onclick = ()=> applyVB(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
@@ -4625,7 +4629,7 @@ function bindAsideBtns(){
       const on = ap.classList.toggle('on');
       if(on){
         ['gpanel','fpanel','cpanel','epanel','ppanel','npanel'].forEach(i=>document.getElementById(i).classList.remove('on'));
-        ['gBtn','fBtn','cBtn','eBtn','pBtn','passBtn'].forEach(i=>document.getElementById(i).classList.remove('on'));
+        ['gBtn','fBtn','cBtn','eBtn','pBtn'].forEach(i=>document.getElementById(i).classList.remove('on'));
       }
     };
   }
@@ -4688,6 +4692,36 @@ const TIPS = {
 function localizeTips(){
   const t = TIPS[window.__LANG||'zh'] || TIPS.zh;
   document.querySelectorAll('[data-tip]').forEach(el => { el.setAttribute('title', t[el.dataset.tip] || ''); });
+  localizeAttrs();
+}
+function localizeAttrs(){
+  const l = window.__LANG || 'zh';
+  const J = { zh:'跳到 ', en:'Jump to ', ru:'Перейти к ', uz:'Oʻtish: ', kk:'Өту: ', mn:'Очих: ' };
+  document.querySelectorAll('.pfh[data-y]').forEach(h=>{
+    const y = parseInt(h.dataset.y,10);
+    h.title = (l === 'ru')
+      ? ('Перейти к ' + (y<0 ? (-y)+' г. до н.э.' : y+' г.'))
+      : ((J[l]||J.zh) + fmtL(y));
+  });
+  const P = { zh:['上一站','下一站'], en:['Previous stop','Next stop'], ru:['Предыдущая станция','Следующая станция'],
+              uz:['Oldingi bekat','Keyingi bekat'], kk:['Алдыңғы бекет','Келесі бекет'], mn:['Өмнөх буудал','Дараагийн буудал'] };
+  const pp = P[l] || P.zh;
+  const pv = document.getElementById('jPrev'), nx = document.getElementById('jNext');
+  if(pv) pv.title = pp[0]; if(nx) nx.title = pp[1];
+  const MUS = { zh:'背景音乐 · 草原长调', en:'Music · steppe long song', ru:'Музыка · степная протяжная',
+                uz:'Musiqa · dasht kuyi', kk:'Музыка · дала әні', mn:'Хөгжим · талын урт ая' };
+  const mb = document.getElementById('musBtn'); if(mb) mb.title = MUS[l] || MUS.zh;
+  const A = {
+    zin:{zh:'放大',en:'Zoom in',ru:'Приблизить',uz:'Kattalashtirish',kk:'Үлкейту',mn:'Томруулах'},
+    zout:{zh:'缩小',en:'Zoom out',ru:'Отдалить',uz:'Kichiklashtirish',kk:'Кішірейту',mn:'Жижигрүүлэх'},
+    zreset:{zh:'复位',en:'Reset view',ru:'Сброс',uz:'Tiklash',kk:'Қалпына келтіру',mn:'Сэргээх'},
+    snapBtn:{zh:'导出当前地图为图片',en:'Save this map as an image',ru:'Сохранить карту как картинку',uz:'Xaritani rasm qilib saqlash',kk:'Картаны сурет етіп сақтау',mn:'Зурган хэлбэрээр хадгалах'},
+    play:{zh:'播放',en:'Play',ru:'Пуск',uz:'Ijro',kk:'Ойнату',mn:'Тоглуулах'}
+  };
+  Object.keys(A).forEach(id=>{
+    const el = document.getElementById(id); if(!el) return;
+    el.setAttribute('aria-label', (A[id][l]||A[id].zh));
+  });
 }
 localizeTips();
 function localizeStatic(){
@@ -4988,6 +5022,7 @@ function localizeChrome(){
 document.getElementById('langs').addEventListener('click', function(e){
   const b = e.target.closest('button'); if(!b) return;
   LANG = b.dataset.l; window.__LANG = LANG;
+  try { localStorage.setItem('tengri_lang_v1', LANG); } catch(e){}
   this.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
   applyLang();
   localizeChrome();
@@ -5387,7 +5422,7 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     const op = [...document.querySelectorAll('.gpanel.on')];
     if(op.length){
       op.forEach(p=>p.classList.remove('on'));
-      ['gBtn','fBtn','cBtn','eBtn','pBtn','passBtn','aBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.remove('on'); });
+      ['gBtn','fBtn','cBtn','eBtn','pBtn','aBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.remove('on'); });
       e.preventDefault(); return;
     }
     const jr = document.getElementById('jrn');
@@ -5403,6 +5438,15 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     if(e.key==='PageDown'){ jump(idx+1); e.preventDefault(); }
   });
 })();
+</script>
+<script>
+try {
+  var _sl = localStorage.getItem('tengri_lang_v1');
+  if (_sl && _sl !== 'zh') {
+    var _sb = document.querySelector('#langs button[data-l="' + _sl + '"]');
+    if (_sb) _sb.click();
+  }
+} catch (e) {}
 </script>
 </body>
 </html>
