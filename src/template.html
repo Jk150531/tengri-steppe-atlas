@@ -1892,8 +1892,11 @@ const CITY_L = {'伊犁':'Ghulja','塔尔巴哈台':'Chuguchak','乌鲁木齐':'
 function geoName(zh){ return (window.__LANG && window.__LANG!=='zh' && GAEA_L[zh]) ? GAEA_L[zh] : zh; }
 function jrOf(id){
   const l = window.__LANG || 'zh';
-  if(l === 'mn') return (window.MN_JR && window.MN_JR[id]) || (window.EN_JR && window.EN_JR[id]) || null;
-  if(l === 'en') return (window.EN_JR && window.EN_JR[id]) || null;
+  // EN_JR / MN_JR 是顶层 const，只存在全局词法环境里，不在 window 上
+  const E = (typeof EN_JR !== 'undefined') ? EN_JR : window.EN_JR;
+  const M = (typeof MN_JR !== 'undefined') ? MN_JR : window.MN_JR;
+  if(l === 'mn') return (M && M[id]) || (E && E[id]) || null;
+  if(l === 'en') return (E && E[id]) || null;
   return null;
 }
 function kindNom(k){
@@ -1901,10 +1904,22 @@ function kindNom(k){
   if(l !== 'mn') return k;
   return ({'政权':'улс','人物':'хүн','纪事':'үйл явдал','城池':'хот','关隘':'давш'})[k] || k;
 }
+const STA_RU = {'长安':'Чанъань','兰州':'Ланьчжоу','甘州':'Ганьчжоу','肃州':'Сучжоу','哈密':'Хами','吐鲁番':'Турфан',
+  '焉耆':'Карашар','库车':'Куча','阿克苏':'Аксу','喀什噶尔':'Кашгар','撒马尔罕':'Самарканд','归化':'Гуйхуа',
+  '乌里雅苏台':'Улясутай','科布多':'Кобдо','古城':'Гучэн','西安':'Сиань','巴里坤':'Баркёль','乌鲁木齐':'Урумчи','伊犁':'Кульджа'};
+const STA_UZ = {'长安':'Changan','兰州':'Lanzhou','甘州':'Ganzhou','肃州':'Suzhou','哈密':'Xami','吐鲁番':'Turfon',
+  '焉耆':'Qorashahar','库车':'Kucha','阿克苏':'Oqsu','喀什噶尔':'Qashqar','撒马尔罕':'Samarqand','归化':'Guyxua',
+  '乌里雅苏台':'Ulyasutay','科布多':'Kobdo','古城':'Guchen','西安':'Sian','巴里坤':'Barqoʻl','乌鲁木齐':'Urumchi','伊犁':'Gulja'};
+const STA_KK = {'长安':'Чанъань','兰州':'Ланьчжоу','甘州':'Ганьчжоу','肃州':'Сучжоу','哈密':'Хами','吐鲁番':'Тұрфан',
+  '焉耆':'Қарашаһар','库车':'Куча','阿克苏':'Ақсу','喀什噶尔':'Қашғар','撒马尔罕':'Самарқанд','归化':'Гуйхуа',
+  '乌里雅苏台':'Ұлыясутай','科布多':'Кобдо','古城':'Гучэн','西安':'Сиань','巴里坤':'Баркөл','乌鲁木齐':'Үрімжі','伊犁':'Құлжа'};
 function staNom(zh){
   const l = window.__LANG || 'zh';
   if(l === 'mn') return MN_STATION[zh] || zh;
   if(l === 'en') return enOf(EN_STATION, zh);
+  if(l === 'ru') return STA_RU[zh] || zh;
+  if(l === 'uz') return STA_UZ[zh] || zh;
+  if(l === 'kk') return STA_KK[zh] || zh;
   return zh;
 }
 function cityName(zh){ return (window.__LANG && window.__LANG!=='zh' && CITY_L[zh]) ? CITY_L[zh] : zh; }
@@ -2458,11 +2473,14 @@ function declutterScreen(){
 }
 
 function declutterLabels(){
-  const RESET = document.querySelectorAll('[data-dh="1"]');
-  RESET.forEach(el=>{ el.style.display = ''; el.removeAttribute('data-dh'); });
+  const RESET = document.querySelectorAll('[data-dh]');
+  RESET.forEach(el=>{ el.style.display = '';
+    el.removeAttribute('data-dh');
+    if(el.dataset.dhT != null){ if(el.dataset.dhT === '') el.removeAttribute('transform'); else el.setAttribute('transform', el.dataset.dhT); delete el.dataset.dhT; }
+  });
   const G = [
-    ['.plabel', 0], ['.figlabel', 1], ['.evt text', 2],
-    ['.glab', 3], ['.slabel', 4], ['.rlabel', 5]
+    ['.plabel', 0], ['.figlabel', 1], ['.evt text', 2], ['.btl text', 3],
+    ['.slabel', 4], ['.glab', 5], ['.gwlab', 6], ['.rlabel', 7]
   ];
   const items = [];
   G.forEach(([sel, pri])=>{
@@ -2476,17 +2494,41 @@ function declutterLabels(){
   });
   items.sort((a,b)=> a.pri - b.pri || b.area - a.area);
   const kept = [];
-  const PAD = 1.5;
+  const PAD = 2;
+  const clash = (a, k)=>{
+    const ox = Math.min(a.x+a.w, k.x+k.w) - Math.max(a.x, k.x) + PAD;
+    const oy = Math.min(a.y+a.h, k.y+k.h) - Math.max(a.y, k.y) + PAD;
+    if(ox <= 0 || oy <= 0) return 0;
+    const inter = ox * oy;
+    if(inter > 0.22 * Math.min(a.area, k.area)) return 2;
+    if(ox > 0.6*Math.min(a.w,k.w) && oy > 0.6*Math.min(a.h,k.h)) return 2;
+    // 轻微擦边：纵向扫到 5px 以内也视为压字，优先上下错开而不是删字
+    if(oy < 5 && ox > 0.25*Math.min(a.w,k.w)) return 1;
+    return 0;
+  };
   items.forEach(it=>{
-    const hit = kept.some(k=>{
-      const ox = Math.min(it.x+it.w, k.x+k.w) - Math.max(it.x, k.x) + PAD;
-      const oy = Math.min(it.y+it.h, k.y+k.h) - Math.max(it.y, k.y) + PAD;
-      if(ox <= 0 || oy <= 0) return false;
-      const inter = ox * oy;
-      return inter > 0.16 * Math.min(it.area, k.area) || (ox > 0.6*Math.min(it.w,k.w) && oy > 0.6*Math.min(it.h,k.h));
-    });
-    if(hit){ it.el.style.display = 'none'; it.el.setAttribute('data-dh','1'); }
-    else kept.push(it);
+    const hard = k => kept.some(kk=> clash(it, kk) === 2);
+    const soft = () => kept.some(kk=> clash(it, kk) >= 1);
+    if(!soft()){ kept.push(it); return; }
+    if(!hard()){
+      const base = { x: it.x, y: it.y, w: it.w, h: it.h, area: it.area };
+      let done = false;
+      for(const dir of [1, -1]){
+        for(const d of [4, 7, 10, 13]){
+          it.x = base.x; it.y = base.y + dir*d;
+          if(!soft()){ done = true; break; }
+        }
+        if(done) break;
+      }
+      if(done){
+        const baseT = it.el.getAttribute('transform') || '';
+        it.el.dataset.dhT = baseT; it.el.setAttribute('data-dh', '0');
+        it.el.setAttribute('transform', (baseT ? baseT + ' ' : '') + 'translate(0,' + (it.y - base.y) + ')');
+        kept.push(it); return;
+      }
+      it.x = base.x; it.y = base.y;
+    }
+    it.el.style.display = 'none'; it.el.setAttribute('data-dh','1');
   });
 }
 function render(){
@@ -3342,8 +3384,10 @@ function closeAside(){ if(innerWidth<=880) aside.classList.remove('open'); }
 const ptrs = new Map(); let drag = null, pinch = null;
 const clampN = (v,a,b)=>Math.min(Math.max(v,a),b);
 function applyVB(x,y,w,h){
-  w = clampN(w, VIEW.w/8, VIEW.w*1.15); h = w*(VIEW.h/VIEW.w);
-  x = clampN(x, -60, VW+60-w); y = clampN(y, -60, VH+60-h);
+  const WMAX = Math.max(VIEW.w, Math.min(VW, VIEW.w * 2));
+  w = clampN(w, VIEW.w/8, WMAX); h = w*(VIEW.h/VIEW.w);
+  x = clampN(x, Math.min(0, VW - w), Math.max(0, VW - w));
+  y = clampN(y, Math.min(0, VH - h), Math.max(0, VH - h));
   svg.style.setProperty('--zf', (w/VIEW.w).toFixed(4));
   svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
   if(typeof drawCities === 'function') drawCities();
@@ -4672,7 +4716,7 @@ function applyLang(){
     const qb = document.getElementById('quizBtn'); if(qb) qb.textContent = d.qz;
     const jb = document.getElementById('jrnBtn'); if(jb) jb.textContent = d.jr;
     const pb = document.getElementById('passBtn'); if(pb) pb.textContent = d.ps;
-    const pl = document.getElementById('plink'); if(pl) pl.textContent = d.plink;
+  const pl = document.getElementById('plink'); if(pl) pl.textContent = d.plink;
   }
   const pfT = document.getElementById('pfToggle');
   if(pfT){ const open = prefEl.parentNode.classList.contains('open');
@@ -4801,6 +4845,10 @@ new MutationObserver(muts=>{
 function localizeChrome(){
   const L = window.__LANG || 'zh';
   const pick = o => (o[L] != null ? o[L] : o.zh);
+  const agh = document.querySelector('#apanel .gh');
+  if(agh) agh.textContent = pick({zh:'长 生 天 · 图 例 四 则', ru:'МӨНХ ТЭНГЭР · ЧЕТЫРЕ ПРАВИЛА', uz:'MÖNX TENGRI · TOʻRT QOIDA', kk:'МӨҢКЕ ТӘҢІР · ТӨРТ ҚАҒИДА', mn:'ᠮᠥᠩᠬᠡ ᠲᠡᠩᠷᠢ · ᠳᠥᠷᠪᠡᠨ ᠵᠦᠢᠯ', en:'MUNKH TENGRI · FOUR NOTES'});
+  const jhd0 = document.querySelector('#jmenu .jhd');
+  if(jhd0) jhd0.textContent = pick({zh:'择 一 条 路', ru:'ВЫБЕРИТЕ ПУТЬ', uz:'YOʻL TANLANG', kk:'ЖОЛ ТАҢДАҢЫЗ', mn:'ЗАМ СОНГОХ', en:'CHOOSE A ROAD'});
   const qk = document.getElementById('qkTag');
   if(qk) qk.textContent = pick({zh:'识 图', ru:'УЗНАЙ', uz:'TOP', kk:'ТАНЫ', mn:'ШАЛГАЛТ', en:'QUIZ'});
   const jk = document.getElementById('jkTag');
@@ -4884,8 +4932,48 @@ document.getElementById('langs').addEventListener('click', function(e){
   applyScript();
   try { if(typeof render === 'function') requestAnimationFrame(render); } catch(e){}
   try { if(window.paintPassList) window.paintPassList(); } catch(e){}
+  setTimeout(function(){ try { if(window.__buildJList) window.__buildJList(); } catch(e){} }, 0);
   try { if(typeof fRender === 'function') fRender(); } catch(e){}
   try { localizeStatic(); localizeTips(); } catch(e){}
+  try{
+    const agh2 = document.querySelector('#guide .gbox .gh, #apanel .gh');
+    if(agh2){ const m = {zh:'长 生 天 · 图 例 四 则', ru:'МӨНХ ТЭНГЭР · ЧЕТЫРЕ ПРАВИЛА', uz:'MÖNX TENGRI · TOʻRT QOIDA', kk:'МЕҢКЕ ТӘҢІР · ТӨРТ ҚАҒИДА', mn:'ᠮᠥᠩᠬᠡ ᠲᠡᠩᠷᠢ · ᠳᠥᠷᠪᠡᠨ ᠵᠦᠢᠯ', en:'MUNKH TENGRI · FOUR NOTES'};
+      agh2.textContent = m[window.__LANG || 'zh'] || m.zh; }
+  }catch(e){}
+  try{
+    const gb = document.querySelector('#guide .gbox');
+    if(gb){
+      const rows = gb.querySelectorAll('.grow');
+      if(!window.__GZ) window.__GZ = { rows: [...rows].map(e=>e.textContent), foot: (gb.querySelector('.gfoot')||{}).textContent || '' };
+      const G = {
+        ru:['Тяните ползунок внизу: от «700 до н. э.» к «1925» — и время года сменится с весны на глубокую зиму.',
+            'Кликнув по цветному пятну, вы видите лишь примерные границы; откройте карточку — там годы, столица и краткий очерк.',
+            'Четыре буквы справа сверху — 中 / Рус / Oʻzb / Қаз: вместе с языком меняются и названия гор, рек и городов.',
+            'Слушать и смотреть: ♪ включает музыку, ⤓ сохраняет карту картинкой, ⟲ возвращает обзор.'],
+        uz:['Pastdagi slayderni «mil. avv. 700» dan «1925» gacha suring — fasl bahordan qishga oʻtadi.',
+            'Rangli dogʻni bosganda faqat taxminiy chegaralar koʻrinadi; kartochkada yillar, poytaxt va qisqa bayon bor.',
+            'Yuqori oʻngdagi 中 / Рус / Oʻzb / Қаз — til bilan birga togʻ, daryo va shahar nomlari ham oʻzgaradi.',
+            'Eshitish va koʻrish: ♪ musiqa, ⤓ xarita rasmi, ⟲ koʻrinishni tiklash.'],
+        kk:['Төмендегі жүгіртпені «б.з.д. 700»-ден «1925»-ке жылжытыңыз — жыл мезгілі көктемнен қысқа ауысады.',
+            'Түсті дақты басқанда тек болжамды шекара көрінеді; картада жылдар, астана және қысқаша сипаттама бар.',
+            'Жоғарғы оң жақтағы 中 / Рус / Oʻzb / Қаз — тілмен бірге тау, өзен, қала атаулары да ауысады.',
+            'Тыңдау және көру: ♪ музыка, ⤓ карта суреті, ⟲ көріністі қалпына келтіру.'],
+        en:['Drag the rail at the bottom from “700 BC” to “1925”: the season turns from spring to deep winter.',
+            'A coloured patch shows only rough borders; open it for the dates, the capital and a short note.',
+            'The four letters at top right — 中 / Рус / Oʻzb / Қаз — switch the language, and mountains, rivers and cities change with it.',
+            'Listen and look: ♪ starts the music, ⤓ saves the map as a picture, ⟲ resets the view.'],
+        mn:['Доорх гулсуурыг «МЭӨ 700»-өөс «1925» хүртэл чирэхэд улирал хавраас өвөл болж хувирна.',
+            'Өнгөт толбыг дарвал зөвхөн ойролцоо хил харагдана; картад он, нийслэл, товч тайлбар бий.',
+            'Баруун дээд талын 中 / Рус / Oʻzb / Қаз — хэл солигдоход уул, гол, хотын нэр хамт солигдоно.',
+            'Сонсох, харах: ♪ хөгжим, ⤓ зурган хэлбэрээр хадгалах, ⟲ харагдацыг сэргээх.']
+      };
+      const arr = G[window.__LANG || 'zh'];
+      rows.forEach((e, i) => { e.textContent = arr ? arr[i] : window.__GZ.rows[i]; });
+      const ft = gb.querySelector('.gfoot');
+      if(ft){ const F = { ru:'Это подсказка показывается один раз', uz:'Bu eslatma faqat bir marta chiqadi', kk:'Бұл кеңес бір рет қана шығады', en:'This card appears only once', mn:'Энэ сануулга нэг л удаа гарна' };
+        ft.textContent = F[window.__LANG || 'zh'] || window.__GZ.foot; }
+    }
+  }catch(e){}
   try { paintChronHeader(); } catch(e){}
   try {
     document.querySelectorAll('#map text').forEach(el => {
@@ -5009,14 +5097,14 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
   let round = 0, score = 0, answer = null, locked = false;
   const LN = ()=> (window.__LANG || 'zh');
   const TT = {
-    zh:{k:'识 图', q:'公元 {y} 年，草原上这个政权是——', ok:'答对了。', no:'不对，应是「{n}」。', done:'五题做完，得 {s} 分。', again:'再来一局'},
-    ru:{k:'УЗНАЙ', q:'В {y} г. эта держава в степи —', ok:'Верно.', no:'Нет, это «{n}».', done:'Пять вопросов, {s} очк. Ещё раз?', again:'Ещё раз'},
-    uz:{k:'TOP', q:'{y}-yilda dashtdagi bu davlat —', ok:'Toʻgʻri.', no:'Yoʻq, «{n}».', done:'Besh savol, {s} ball.', again:'Yana'},
-    kk:{k:'ТАНЫ', q:'{y} ж. даладағы бұл мемлекет —', ok:'Дұрыс.', no:'Жоқ, «{n}».', done:'Бес сұрақ, {s} ұпай.', again:'Қайта'},
-    mn:{k:'ШАЛГАЛТ', q:'{y} онд энэ талд байсан улс —', ok:'Зөв.', no:'Буруу — «{n}» байна.', done:'Таван асуулт, {s} оноо. Дахин?', again:'Дахин'},
-    en:{k:'QUIZ', q:'In {y}, the power in the steppe here is —', ok:'Right.', no:'No — it is “{n}”.', done:'Five questions, {s} points.', again:'Again'}
+    zh:{k:'识 图', q:'公元 {y} 年，草原上这个政权是——', ok:'答对了。', no:'不对，应是「{n}」。', done:'五题做完，得 {s} 分。', again:'再来一局', unit:' 分'},
+    ru:{k:'УЗНАЙ', q:'В {y} г. эта держава в степи —', ok:'Верно.', no:'Нет, это «{n}».', done:'Пять вопросов, {s} очк. Ещё раз?', again:'Ещё раз', unit:' очк.'},
+    uz:{k:'TOP', q:'{y}-yilda dashtdagi bu davlat —', ok:'Toʻgʻri.', no:'Yoʻq, «{n}».', done:'Besh savol, {s} ball.', again:'Yana', unit:' ball'},
+    kk:{k:'ТАНЫ', q:'{y} ж. даладағы бұл мемлекет —', ok:'Дұрыс.', no:'Жоқ, «{n}».', done:'Бес сұрақ, {s} ұпай.', again:'Қайта', unit:' ұпай'},
+    mn:{k:'ШАЛГАЛТ', q:'{y} онд энэ талд байсан улс —', ok:'Зөв.', no:'Буруу — «{n}» байна.', done:'Таван асуулт, {s} оноо. Дахин?', again:'Дахин', unit:' оноо'},
+    en:{k:'QUIZ', q:'In {y}, the power in the steppe here is —', ok:'Right.', no:'No — it is “{n}”.', done:'Five questions, {s} points.', again:'Again', unit:' pts'}
   };
-  const T = TT[LN()] || TT.zh;
+  const T = ()=> TT[LN()] || TT.zh;
 
   function pickYear(){
     const y = YEARS[Math.floor(Math.random()*YEARS.length)];
@@ -5034,7 +5122,7 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     if(round >= 5){ finish(); return; }
     round++;
     qS.textContent = round + ' / 5';
-    qSc.textContent = score + ' 分';
+    qSc.textContent = score + T().unit;
     let y, pool, tgt;
     for(let tries=0; tries<40; tries++){
       y = pickYear();
@@ -5053,15 +5141,15 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     opts.sort(()=>Math.random()-0.5);
     qR.textContent = '';
     qO.innerHTML = '';
-    qQ.innerHTML = T.q.replace('{y}', fmtL(y));
+    qQ.innerHTML = T().q.replace('{y}', fmtL(y));
     opts.forEach(p=>{
       const b = document.createElement('button');
       b.textContent = polNom(p.name);
       b.onclick = ()=>{
         if(locked) return; locked = true;
-        if(p === answer){ b.classList.add('ok'); score++; qR.textContent = T.ok; }
-        else { b.classList.add('no'); qR.textContent = T.no.replace('{n}', polNom(answer.name)); }
-        qSc.textContent = score + ' 分';
+        if(p === answer){ b.classList.add('ok'); score++; qR.textContent = T().ok; }
+        else { b.classList.add('no'); qR.textContent = T().no.replace('{n}', polNom(answer.name)); }
+        qSc.textContent = score + T().unit;
         setTimeout(()=>{ if(round>=5) finish(); else nextRound(); }, 1100);
       };
       qO.appendChild(b);
@@ -5092,11 +5180,11 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     }catch(e){}
   }
   function finish(){
-    qQ.innerHTML = T.done.replace('{s}', score);
+    qQ.innerHTML = T().done.replace('{s}', score);
     qR.textContent = '';
     qO.innerHTML = '';
     const b = document.createElement('button');
-    b.textContent = T.again; b.style.gridColumn = 'span 2';
+    b.textContent = T().again; b.style.gridColumn = 'span 2';
     b.onclick = ()=>{ start(); };
     qO.appendChild(b);
   }
@@ -5116,20 +5204,50 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
   const L = ()=> window.__LANG || 'zh';
   let cur = null, idx = 0;
 
-  JOURNEYS.forEach(r=>{
-    const b = document.createElement('button');
-    const ejr = jrOf(r.id);
-    const stW = L()==='en' ? ' stops' : ' 站';
-    b.innerHTML = (ejr ? ejr[0] : r.name) + '<small>' + r.nodes.length + stW + ' · ' + fmt(r.nodes[0][3]) + '—' + fmt(r.nodes[r.nodes.length-1][3]) + '</small>';
-    b.onclick = ()=>{ open(r); };
-    listEl.appendChild(b);
-  });
+  const JR_L = {
+    ru:{silk:['Северный шёлковый путь','Из Чанъани через четыре округа Хэси, по обе стороны Тяньшаня — в Мавераннахр. Дорога, где шёлк меняли на коней, а сутры везли на восток.'],
+        post:['Почтовый тракт','Линия ямских станций, заведённая после похода Канси на джунгар: от Гуйхуа на север, через Улясутай и Кобдо, до Гучэна.'],
+        ili:['Илийский хлебный тракт','Хлебный путь после усмирения Джунгарии: от Сучжоу за Цзяюйгуань, через Хами, Баркёль и Гучэн к девяти городам Кульджи.']},
+    uz:{silk:['Shimoliy ipak yoʻli','Changanadan Xesi toʻrt okrugi orqali, Tyan-Shanning ikki yonidan oʻtib, Movarounnahrga. Ipakni otga, sutrani sharqqa olib ketgan yoʻl.'],
+        post:['Bekat yoʻli','Kangsi jungʻorlarga yurishidan keyin qurilgan bekatlar yoʻli: Guyxuadan shimolga, Ulyasutay va Kobdo orqali Guchenga.'],
+        ili:['Ili oziq yoʻli','Jungʻoriya boʻysundirilgach ochilgan yoʻl: Suzhou — Szyayuyguan — Xami — Barqoʻl — Guchen — Gulja.']},
+    kk:{silk:['Солтүстік Жібек жолы','Чанъаньнан Хэсидің төрт аймағы арқылы, Тянь-Шаньның екі бетінен өтіп, Мауераннахрға. Жібекті жылқыға айналдырған жол.'],
+        post:['Бекет жолы','Канси жоңғарларға жорығынан кейін салынған бекет жолы: Гуйхуадан солтүстікке, Ұлыясутай мен Кобдо арқылы Гучэңге.'],
+        ili:['Іле азық жолы','Жоңғария бағындырылған соң ашылған жол: Сучжоу — Цзяюйгуань — Хами — Баркөл — Гучэн — Құлжа.']}
+  };
+  const UNIT = {zh:'站', en:'stops', ru:'ст.', uz:'bekat', kk:'бекет', mn:'буудал'};
+  const jrNom = (r)=>{
+    const l = L();
+    if(l === 'zh') return r.name;
+    const m = JR_L[l];
+    if(m && m[r.id]) return m[r.id][0];
+    if(l === 'ru' && r.nameRu) return r.nameRu;
+    return jrOf(r.id) ? jrOf(r.id)[0] : r.name;
+  };
+  const jrDesc = (r)=>{
+    const l = L();
+    if(l === 'zh') return r.desc;
+    const m = JR_L[l];
+    if(m && m[r.id]) return m[r.id][1];
+    return jrOf(r.id) ? jrOf(r.id)[1] : r.desc;
+  };
+  function buildList(){
+    listEl.innerHTML = '';
+    const uw = ' ' + (UNIT[L()] || UNIT.zh);
+    JOURNEYS.forEach(r=>{
+      const b = document.createElement('button');
+      b.innerHTML = jrNom(r) + '<small>' + r.nodes.length + uw + ' · ' + fmt(r.nodes[0][3]) + '—' + fmt(r.nodes[r.nodes.length-1][3]) + '</small>';
+      b.onclick = ()=>{ open(r); };
+      listEl.appendChild(b);
+    });
+  }
+  buildList();
+  window.__buildJList = buildList;
 
   function open(r){
     cur = r; idx = 0; menu.classList.remove('on'); box.classList.add('on');
-    const ej = jrOf(r.id);
-    document.getElementById('jName').textContent = ej ? ej[0] : ((L()==='ru' && r.nameRu) ? r.nameRu : r.name);
-    document.getElementById('jDesc').textContent = ej ? ej[1] : r.desc;
+    document.getElementById('jName').textContent = jrNom(r);
+    document.getElementById('jDesc').textContent = jrDesc(r);
     const pg = document.getElementById('jProg'); pg.innerHTML = '';
     r.nodes.forEach(()=>pg.appendChild(document.createElement('i')));
     jump(0);
@@ -5167,6 +5285,15 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
     menu.classList.add('on');
   };
   document.getElementById('jx').onclick = ()=> box.classList.remove('on');
+  document.addEventListener('click', e=>{
+    if(!menu.classList.contains('on')) return;
+    if(menu.contains(e.target) || (e.target.closest && e.target.closest('#jrnBtn'))) return;
+    menu.classList.remove('on');
+  });
+  addEventListener('keydown', e=>{
+    if(e.key !== 'Escape') return;
+    menu.classList.remove('on'); box.classList.remove('on');
+  });
   addEventListener('keydown', e=>{
     if(!box.classList.contains('on')) return;
     if(e.key==='PageUp'){ jump(idx-1); e.preventDefault(); }
@@ -5176,6 +5303,7 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
 </script>
 </body>
 </html>
+
 
 
 
