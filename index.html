@@ -4347,6 +4347,22 @@ function renderQ(){
     }
   }
   const qs = s.toLowerCase();
+  const fold = t => String(t).toLowerCase()
+      .replace(/[\u04AF\u04AE]/g, '\u0443').replace(/[\u04E9\u04EA]/g, '\u043e')
+      .replace(/\u0451/g, '\u0435').replace(/\u0439/g, '\u0438')
+      .replace(/[\u180B-\u180D\u180F\u200D]/g, '')
+      .replace(/[\s\u00b7\u30fb]/g, '');
+  const qvari = [fold(s)];
+  try{
+    if (typeof bich === 'function') {
+      const bq = fold(bich(s));
+      if (bq && bq !== qvari[0]) qvari.push(bq);
+    }
+    if (typeof unbichify === 'function') {
+      const uq = fold(s.replace(/[\u1800-\u18AF]/g, ''));
+      if (uq && uq !== qvari[0] && qvari.indexOf(uq) < 0) qvari.push(uq);
+    }
+  }catch(err){}
   const qhay = o => {
     let h = o.alt || '';
     const nm = POLNM[o.n] || FIGNM[o.n];
@@ -4359,18 +4375,20 @@ function renderQ(){
         if (typeof v === 'string') h += ' ' + v;
       });
     }
-    return h.toLowerCase();
+    return h;
   };
   qHits = QI.map(o=>{
     const bias = o.k === '政权' ? -0.5 : 0;
-    if (o.n.includes(s)) return {o, sc: bias};
-    const i = qhay(o).indexOf(qs);
-    return i < 0 ? null : {o, sc: bias + 1 + i * 0.001};
+    if (qvari.some(v=>v && fold(o.n).includes(v))) return {o, sc: bias};
+    const hay = fold(qhay(o));
+    let hit = -1;
+    for (const v of qvari) { if (!v) continue; const k = hay.indexOf(v); if (k >= 0) { hit = k; break; } }
+    return hit < 0 ? null : {o, sc: bias + 1 + hit * 0.001};
   }).filter(Boolean).sort((a,b)=>a.sc-b.sc).slice(0, 9).map(x=>x.o);
   qSel = qHits.length ? 0 : -1;
   qlEl.innerHTML = qHits.map((o,i)=>
     `<div class="qi${i===qSel?' sel':''}" data-i="${i}"><em>${kindNom(o.k)}</em><b>${o.k==='政权'?polNom(o.n):(o.k==='人物'?figNom(o.n):o.n)}</b><i>${((o.k==='政权'?polNom(o.n):(o.k==='人物'?figNom(o.n):o.n))!==o.n)?o.n:(o.tag||'')}</i></div>`
-  ).join('') || '<div class="qi"><em>无</em><b>没有匹配</b></div>';
+  ).join('') || (function(){ const E = (window.__SE_T && (window.__SE_T[window.__LANG||'zh'] || window.__SE_T.zh)) || ['无','没有匹配']; return '<div class="qi"><em>' + E[0] + '</em><b>' + E[1] + '</b></div>'; })();
   qlEl.classList.add('on');
 }
 function pickQ(i){
@@ -4450,7 +4468,7 @@ function exportCSV(){
   const blob = new Blob(['\ufeff'+L.join('\r\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '长生天-年表.csv';
+  a.download = window.__CSVN[window.__LANG || 'zh'] || '长生天-年表.csv';
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 800);
 }
@@ -5180,7 +5198,7 @@ ru:{ title:'Мөнх Тэнгэр · атлас Степи', h1:'МӨНХ ТЭН
   hint:'← → год · пробел — играть · клик по пятну — справка',
   pfto:'Развернуть предисловие ▾', pftc:'Свернуть ▴',
   abtn:'Легенда · источники ▸',
-  ghdG:'Существование государств · 700 до н.э. — 1885', gexp:'CSV ↧', ghdA:'ЛЕГЕНДА · ИСТОЧНИКИ',
+  ghdG:'Существование государств · 700 до н.э. — 1925', gexp:'CSV ↧', ghdA:'ЛЕГЕНДА · ИСТОЧНИКИ',
   ghdC:'ТРИ КОЛОНКИ · КИТАЙ / СТЕПЬ / ЗАПАД', ghdE:'РАЗНОЧТЕНИЯ · одно событие в разных словах',
   ghdP:'ЛЮДИ · два берега одного времени', ghdF:'РОДОСЛОВНАЯ · языковые ветви',
   sig:'Тенгри · атлас Степи  |  Natural Earth  |  свод по китайским и персидским источникам',
@@ -5270,7 +5288,7 @@ kk:{ title:'Мөнх Тәңір · дала атласы', h1:'МӨНХ ТӘҢІ
   hint:'← → year · space to play · click a patch for notes',
   pfto:'Open the preface ▾', pftc:'Close ▴',
   abtn:'Legend · sources ▸',
-  ghdG:'States in being · 700 BC — 1885', gexp:'CSV ↧', ghdA:'LEGEND · SOURCES',
+  ghdG:'States in being · 700 BC — 1925', gexp:'CSV ↧', ghdA:'LEGEND · SOURCES',
   ghdC:'THREE COLUMNS · CHINA / STEPPE / WEST', ghdE:'VARIANTS · one event, several words',
   ghdP:'PEOPLE · two shores of one age', ghdF:'GENEALOGY · language branches',
   sig:'Tengri · a steppe atlas  |  Natural Earth  |  compiled from Chinese and Persian sources',
@@ -5299,7 +5317,7 @@ T.mn = { title:'Мөнх Тэнгэр · Талын атлас', h1:'МӨНХ Т
   g:'Цаг', f:'Ургаа', c:'Харьцуул', e:'Хувил', p:'Хүмүүс', route:'Торгон', mod:'Хот', btl:'Тулаан',
   hint:'← → он · зай дарж тоглуулна · толбо дарж тэмдэглэл үзнэ', pfto:'Удиртгал нээх ▾', pftc:'Хаах ▴',
   abtn:'Тэмдэглэл · эх сурвалж ▸',
-  ghdG:'Он жилийн хүснэгт · МЭӨ 700 — 1885', gexp:'CSV ↧', ghdA:'ТЭМДЭГЛЭЛ · ЭХ СУРВАЛЖ',
+  ghdG:'Он жилийн хүснэгт · МЭӨ 700 — 1925', gexp:'CSV ↧', ghdA:'ТЭМДЭГЛЭЛ · ЭХ СУРВАЛЖ',
   ghdC:'ГУРВАН БАГАНА · ХЯТАД / ТАЛ / БАРУУН', ghdE:'ХУВИЛБАР · нэг үйл явдал, олон үг',
   ghdP:'ХҮМҮҮС · нэг эриний хоёр эрэг', ghdF:'УРГИЙН МОД · хэлний мөчир',
   sig:'Мөнх Тэнгэр · талын атлас  |  Natural Earth  |  хятад, перс сурвалжаас', 
@@ -5349,7 +5367,10 @@ NARR_T.mn = [
 
 const prefEl = document.getElementById('pref');
 window.__PFX = {"ru": {"pre": ["Здесь нет ни одного народа, который жил бы тут один. Каждое имя на карте — это чьё-то «мы», сказанное о соседе: скифы для греков, татары для русских, туранцы для персов.", "Карта показывает не государства, а давление: где было тесно — оттуда уходили, где было пусто — туда шли. Поэтому цветные пятна плывут, а не стоят на месте."], "sec": {"-209": ["Хунну не строили городов, зато строили курганы: в Ноин-Уле нашли ханьский шёлк, иранское серебро и индийские бусы. Обмен шёл не по дорогам империй, а по дарообмену между родами — поэтому в могилах вещей больше, чем слов в летописях."], "552": ["Каганат держался на трёх вещах: железо, лошади и караванный путь в Согдиану. Когда танский двор начал платить за мир, каган взял деньги и продолжил набеги: договор в степи означал не конец войны, а её цену."], "1206": ["Монголы считали не земли, а людей: перепись стала оружием. Где нет числа — нет налога; где есть число — есть и начальник. Поэтому империя росла так быстро и поэтому же распалась на улусы, едва счёт перестал сходиться."], "1503": ["Ханства жили с торговли и пленных, а не с земли: кто держал переправу, тот держал войско. Отсюда их странная прочность — маленькое государство с таможней крепче большого с одним титулом."], "1696": ["В 1885 году граница стала картой: не «до какой реки пастбище», а «какой уезд, какая волость». Степь не кончилась — она просто перестала быть видимой на карте."]}}, "uz": {"pre": ["Bu yerda yakka yashagan xalq yoʻq. Xaritadagi har bir nom — qoʻshni haqida aytilgan birovning «biz»i: yunonlar uchun skif, ruslar uchun tatar, forslar uchun turon.", "Xarita davlatlarni emas, bosimni koʻrsatadi: tor joydan ketishdi, boʻsh joyga borishdi. Shuning uchun rangli dogʻlar joyida turmay suzib yuradi."], "sec": {"-209": ["Xunlar shahar qurmadi, lekin qoʻrgʻon qurdi: Noin-Uladan Xan ipagi, Eron kumushi, Hindiston munchoqlari topildi. Almashuv imperiya yoʻllari bilan emas, urugʻlar orasidagi sovgʻa bilan bordi — shuning uchun qabrlarda soʻzdan koʻp narsa bor."], "552": ["Xoqonlik uch narsaga tayandi: temir, ot va Sugʻdga ketadigan karvon yoʻli. Tan saroyi tinchlik uchun pul toʻlaganda, xoqon pulni olib yurishni davom ettirdi: dashtda shartnoma urushning oxiri emas, uning narxi edi."], "1206": ["Moʻgʻullar yer emas, odam sanadi: roʻyxat qurolga aylandi. Sanoq yoʻq joyda soliq ham yoʻq; sanoq boʻlsa, boshliq ham bor. Shuning uchun imperiya tez oʻsdi va hisob toʻgʻri kelmay qolishi bilan uluslarga boʻlinib ketdi."], "1503": ["Xonliklar yer bilan emas, savdo va asirlar bilan yashadi: kechuvni ushlagan qoʻshinni ushladi. Shuning uchun ularning chidamliligi gʻalati — bojxona tutgan kichik davlat bitta unvondan katta davlatdan mustahkamroq."], "1696": ["1885-yilda chegara xaritaga aylandi: «qaysi daryogacha yaylov» emas, «qaysi tuman, qaysi qishloq». Dasht tugamadi — u shunchaki xaritada koʻrinmay qoldi."]}}, "kk": {"pre": ["Мұнда жалғыз өмір сүрген халық жоқ. Картадағы әр ат — көрші туралы айтылған біреудің «біз»і: гректер үшін скиф, орыстар үшін татар, парсылар үшін тұран.", "Карта мемлекеттерді емес, қысымды көрсетеді: тар жерден кетті, бос жерге барды. Сондықтан түсті дақтар тұрмай жүзіп жүреді."], "sec": {"-209": ["Ғұндар қала салмады, бірақ қорған салды: Нойн-Уладан Хань жібегі, Иран күмісі, Үнді моншақтары табылды. Айырбас империя жолымен емес, рулар арасындағы сыймен жүрді — сондықтан қабірлерде сөзден гөрі зат көп."], "552": ["Қағанат үш нәрсеге сүйенді: темір, жылқы және Соғдыға баратын керуен жолы. Тан сарайы бейбітшілікке ақша төлегенде, қаған ақшаны алып жорықты жалғастырды: далада шарт бейбітшіліктің соңы емес, оның бағасы еді."], "1206": ["Моңғолдар жерді емес, адамды санады: тізім қаруға айналды. Санақ жоқ жерде салық та жоқ; санақ болса, бастық та бар. Сондықтан империя тез өсті және есеп келмей қалғанда ұлыстарға бөлініп кетті."], "1503": ["Хандықтар жермен емес, сауда мен тұтқынмен күн көрді: кешуді ұстаған әскерді ұстады. Сондықтан олардың төзімділігі таңғаларлық — кедені бар кішкентай мемлекет бір атағы бар үлкеннен берік."], "1696": ["1885 жылы шекара картаға айналды: «қай өзенге дейін жайылым» емес, «қай аудан, қай болыс». Дала бітпеді — ол картадан көрінбей қалды."]}}};
+const __PFT = [...prefEl.querySelectorAll('.pft')];
+__PFT.forEach(e=>e.remove());
 const ZH_PREF = prefEl.innerHTML;
+__PFT.forEach(e=>prefEl.appendChild(e));
 
 function mapLabel(pol){
   const l = window.__LANG || 'zh';
@@ -5403,7 +5424,7 @@ function bindAsideBtns(){
 }
 function renderPref(){
   const d = T[LANG];
-  if(!d || !d.pf){ prefEl.innerHTML = ZH_PREF; bindPfh(); bindAsideBtns(); return; }
+  if(!d || !d.pf){ prefEl.innerHTML = ZH_PREF; __PFT.forEach(e=>prefEl.appendChild(e)); bindPfh(); bindAsideBtns(); return; }
   const open = prefEl.parentNode.classList.contains('open');
   const ex = (window.__PFX && window.__PFX[LANG]) || null;
   let h = d.pf.slice(0,3).map(s=>'<p>'+s+'</p>').join('');
@@ -5417,6 +5438,7 @@ function renderPref(){
   h += '<p style="opacity:.6;font-size:11px">'+d.note+'</p>';
   h += '</div>';
   prefEl.innerHTML = h;
+  __PFT.forEach(e=>prefEl.appendChild(e));
   if(open) prefEl.parentNode.classList.add('open');
   bindPfh(); bindAsideBtns();
 }
@@ -5700,10 +5722,10 @@ function localizeChrome(){
   // 面板标题：非中文一律换掉
   if(L !== 'zh'){
     const PT = {
-      ru:['СУЩЕСТВОВАНИЕ ГОСУДАРСТВ','ТРИ СТОЛБЦА · КИТАЙ / СТЕПЬ / ЗАПАД','РАЗНЫЕ ТЕКСТЫ · ОДНО СОБЫТИЕ','ЛЮДИ · ДВА БЕРЕГА ОДНОГО ВРЕМЕНИ','РОДОСЛОВНОЕ ДРЕВО · ЯЗЫКОВЫЕ ВЕТВИ'],
-      uz:['DAVLATLAR','UCH USTUN · XITOY / DASHT / GʻARB','BOSHQA MATNLAR · BIR VOQEA','ODAMLAR · BIR ZAMONNING IKKI QIRGʻOGʻI','SHAJARA · TIL SHOXLARI'],
-      kk:['МЕМЛЕКЕТТЕР','ҮШ БАҒАН · ҚЫТАЙ / ДАЛА / БАТЫС','ӨЗГЕ МӘТІНДЕР · БІР ОҚИҒА','АДАМДАР · БІР ЗАМАННЫҢ ЕКІ ЖАҒЫ','ШЕЖІРЕ · ТІЛ ТАРМАҚТАРЫ'],
-      en:['POLITIES','THREE COLUMNS · CHINA / STEPPE / WEST','VARIANTS · ONE EVENT','PEOPLE · TWO BANKS OF ONE TIME','FAMILY TREE · LANGUAGE BRANCHES'],
+      ru:['СУЩЕСТВОВАНИЕ ГОСУДАРСТВ · 700 ДО Н.Э. — 1925','ТРИ СТОЛБЦА · КИТАЙ / СТЕПЬ / ЗАПАД','РАЗНЫЕ ТЕКСТЫ · ОДНО СОБЫТИЕ','ЛЮДИ · ДВА БЕРЕГА ОДНОГО ВРЕМЕНИ','РОДОСЛОВНОЕ ДРЕВО · ЯЗЫКОВЫЕ ВЕТВИ'],
+      uz:['DAVLATLAR · MIL.AV. 700 — 1925','UCH USTUN · XITOY / DASHT / GʻARB','BOSHQA MATNLAR · BIR VOQEA','ODAMLAR · BIR ZAMONNING IKKI QIRGʻOGʻI','SHAJARA · TIL SHOXLARI'],
+      kk:['МЕМЛЕКЕТТЕР · Б.З.Д. 700 — 1925','ҮШ БАҒАН · ҚЫТАЙ / ДАЛА / БАТЫС','ӨЗГЕ МӘТІНДЕР · БІР ОҚИҒА','АДАМДАР · БІР ЗАМАННЫҢ ЕКІ ЖАҒЫ','ШЕЖІРЕ · ТІЛ ТАРМАҚТАРЫ'],
+      en:['POLITIES · 700 BC — 1925','THREE COLUMNS · CHINA / STEPPE / WEST','VARIANTS · ONE EVENT','PEOPLE · TWO BANKS OF ONE TIME','FAMILY TREE · LANGUAGE BRANCHES'],
       mn:['УЛСЫН ОРШИЛ · МЭӨ 700 — 1925','ГУРВАН БАГАНА · ХЯТАД / ТАЛ / БАРУУН','ӨӨР БИЧИГ · НЭГ ҮЙЛ ЯВДЛЫН ХЭД ХЭН ХЭЛБЭР','ХҮМҮҮС · НЭГ ЦАГИЙН ХОЁР ЭРЭГ','УРГИЙН МОД · ХЭЛНИЙ САЛАА']
     }[L] || null;
     if(PT){
@@ -5837,6 +5859,23 @@ function syncHash(){
 }
 
 /* ========== 导出当前地图为 PNG ========== */
+const __BRAND = {zh:'\u957f\u751f\u5929', ru:'\u0422\u044d\u043d\u0433\u0440\u0438', uz:'Tengri', kk:'\u0422\u04d9\u04a3\u0456\u0440', en:'Tengri', mn:'Tengri'};
+const __CSVN = {'zh':'\u957f\u751f\u5929-\u5e74\u8868.csv','ru':'\u0422\u044d\u043d\u0433\u0440\u0438-\u0445\u0440\u043e\u043d\u043e\u043b\u043e\u0433\u0438\u044f.csv','uz':'Tengri-xronologiya.csv','kk':'\u0422\u04d9\u04a3\u0456\u0440-\u0448\u0435\u0436\u0456\u0440\u0435.csv','en':'Tengri-chronology.csv','mn':'Tengri-chronology.csv'};
+const __TS = {
+  zh:['\u5bfc\u51fa\u5931\u8d25','\u5df2\u5bfc\u51fa {y} \u5730\u56fe'],
+  ru:['\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u044d\u043a\u0441\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c','\u042d\u043a\u0441\u043f\u043e\u0440\u0442: {y}'],
+  uz:['Eksport qilinmadi','Eksport: {y}'],
+  kk:['\u042d\u043a\u0441\u043f\u043e\u0440\u0442\u0442\u0430\u0443 \u0441\u04d9\u0442\u0441\u0456\u0437','\u042d\u043a\u0441\u043f\u043e\u0440\u0442: {y}'],
+  en:['Export failed','Exported: {y}'],
+  mn:['\u042d\u043a\u0441\u043f\u043e\u0440\u0442 \u0445\u0438\u0439\u0436 \u0447\u0430\u0434\u0441\u0430\u043d\u0433\u04af\u0439','\u042d\u043a\u0441\u043f\u043e\u0440\u0442: {y}']
+};
+const __SE_T = {zh:['\u65e0','\u6ca1\u6709\u5339\u914d'],ru:['\u2014','\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e'],uz:['\u2014','Hech narsa topilmadi'],kk:['\u2014','\u0415\u0448\u0442\u0435\u04a3\u0435 \u0442\u0430\u0431\u044b\u043b\u043c\u0430\u0434\u044b'],en:['\u2014','No match'],mn:['\u2014','\u041e\u043b\u0434\u0441\u043e\u043d\u0433\u04af\u0439']};
+window.__BRAND = __BRAND; window.__CSVN = __CSVN; window.__SE_T = __SE_T;
+window.__SE = __SE_T[window.__LANG || 'zh'] || __SE_T.zh;
+function tst(k, y){
+  const arr = __TS[window.__LANG || 'zh'] || __TS.zh;
+  return (arr[k] || __TS.zh[k]).replace('{y}', y == null ? '' : y);
+}
 function toast(msg){
   const d = document.createElement('div');
   d.textContent = msg;
@@ -5875,18 +5914,18 @@ document.getElementById('snapBtn').onclick = function(){
       cx.fillStyle = '#f2ece0'; cx.fillRect(0, 0, cv.width, cv.height);
       cx.drawImage(img, 0, 0, cv.width, cv.height);
       cv.toBlob(b=>{
-        if(!b){ toast('导出失败'); return; }
+        if(!b){ toast(tst(0)); return; }
         const a = document.createElement('a');
         a.href = URL.createObjectURL(b);
-        a.download = '长生天-' + fmt(year) + '.png';
+        a.download = (window.__BRAND[window.__LANG || 'zh'] || '长生天') + '-' + fmt(year) + '.png';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-        toast('已导出 ' + fmt(year) + ' 地图');
+        toast(tst(1, fmt(year)));
       }, 'image/png');
     };
-    img.onerror = ()=> toast('导出失败');
+    img.onerror = ()=> toast(tst(0));
     img.src = src;
-  }catch(e){ toast('导出失败'); }
+  }catch(e){ toast(tst(0)); }
 };
 
 /* 启动 */
@@ -6124,6 +6163,18 @@ setTimeout(()=>{ autoScrollChronicle(); }, 400);
   });
   addEventListener('keydown', e=>{
     if(e.key !== 'Escape') return;
+  {
+    const op = [...document.querySelectorAll('.gpanel.on')];
+    if(op.length){
+      op.forEach(p=>p.classList.remove('on'));
+      ['gBtn','fBtn','cBtn','eBtn','pBtn','passBtn','aBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.remove('on'); });
+      e.preventDefault(); return;
+    }
+    const jr = document.getElementById('jrn');
+    if(jr && (jr.classList.contains('on') || jr.style.display === 'block')){ jr.classList.remove('on'); jr.style.display = ''; document.getElementById('jrnBtn').classList.remove('on'); e.preventDefault(); return; }
+    const jm = document.getElementById('jmenu');
+    if(jm && jm.classList.contains('on')){ jm.classList.remove('on'); document.getElementById('jrnBtn').classList.remove('on'); e.preventDefault(); return; }
+  }
     menu.classList.remove('on'); box.classList.remove('on');
   });
   addEventListener('keydown', e=>{
